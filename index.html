@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -420,6 +421,14 @@ dialog h2{margin-top:0}
   .months{gap:4px}
   .seta{flex-basis:36px}
 }
+/* card de saldo em formato contábil */
+.contabil .lanc{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:8px 0;font-size:14px;color:var(--muted)}
+.contabil b{font-weight:600;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.contabil .destaque{font-size:16px;font-weight:800;color:var(--text)}
+.contabil .destaque b{font-size:20px;font-weight:800}
+.contabil .destaque:first-child{border-bottom:1px solid #cfe0d4}
+.contabil .soma{border-bottom:1px solid var(--muted)}
+.contabil .total{border-bottom:3px double var(--muted)}
 </style>
 </head>
 
@@ -1490,15 +1499,19 @@ function resumoNovo(r){
   const saldo=entrou+saiu+somar(recebidos.filter(x=>x.ok))-pagos;
   const previsao=saldo+aReceber-falta;
 
-  const topo=criar('div','card primary');
+  const topo=criar('div','card primary contabil');
   topo.style.marginBottom='12px';
-  topo.append(
-    criar('div','label','Saldo em conta agora'),
-    criar('div','amount '+(saldo<0?'red':'green'),real(saldo)),
-    criar('div','sub','Falta pagar '+real(falta)),
-    criar('div','sub','Falta receber dos dependentes '+real(aReceber)),
-    criar('div','label '+(previsao<0?'red':'green'),'Previsão final: '+real(previsao))
-  );
+
+  const conta=(rotulo,valor,classe,cor)=>{
+    const l=criar('div','lanc '+(classe||''));
+    l.append(criar('span','',rotulo),criar('b',cor||'',real(valor)));
+    topo.appendChild(l);
+  };
+
+  conta('Saldo em conta agora',saldo,'destaque',saldo<0?'red':'green');
+  conta('(+) A receber dependentes',aReceber);
+  conta('(−) A pagar',falta,'soma');
+  conta('Previsão final',previsao,'destaque total',previsao<0?'red':'green');
   tela.appendChild(topo);
 
   let corpo=bloco('Recebido Saymon',entrou,'tema-saymon','Saldo após saídas: '+real(entrou+saiu));
