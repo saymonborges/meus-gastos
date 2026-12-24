@@ -975,6 +975,10 @@ async function carregarListas(){
           el.inputMode='decimal';
         }
 
+        if(c.tipo==='number'&&/valor/i.test(c.titulo+' '+(c.nome||c.id||''))){
+          mascaraValor(el);
+        }
+
         if(c.tipo==='date'){
           el.value=hoje;
         }
@@ -1758,6 +1762,36 @@ function verReceitas(){
   filtrarTransacoes('receita');
 }
 
+/* VALOR COM VÍRGULA AUTOMÁTICA */
+
+const centavos=new Intl.NumberFormat('pt-BR',
+  {minimumFractionDigits:2,maximumFractionDigits:2});
+
+function mascaraValor(el){
+  el.type='text';
+  el.inputMode='numeric';
+  el.autocomplete='off';
+  el.placeholder='0,00';
+  el.dataset.moeda='1';
+  el.addEventListener('input',()=>{
+    const sinal=el.value.trim().startsWith('-')?'-':'';
+    const n=Number(el.value.replace(/\D/g,''));
+    el.value=n?sinal+centavos.format(n/100):'';
+    el.setCustomValidity('');
+  });
+}
+
+// troca "1.234,56" por "1234.56" antes de enviar
+function valoresParaEnvio(form,dados){
+  form.querySelectorAll('[data-moeda]').forEach(el=>{
+    dados[el.name]=el.value.replace(/\./g,'').replace(',','.');
+  });
+  return dados;
+}
+
+todos('#formCompra [name=valor], #formReceita [name=valor]')
+  .forEach(mascaraValor);
+
 /* CADASTROS */
 
 function enviar(formId,funcao,botao,mensagem){
@@ -1781,9 +1815,9 @@ function enviar(formId,funcao,botao,mensagem){
 
     try{
 
-      const dados=Object.fromEntries(
+      const dados=valoresParaEnvio(form,Object.fromEntries(
         new FormData(form)
-      );
+      ));
 
       // Saída/débito: grava negativo para diminuir do Recebido Saymon
       if(funcao==='salvarReceita'){
@@ -1940,6 +1974,12 @@ async function editar(ref,nome){
       el.required=true;
       el.value=reg.campos?.[k]??'';
 
+      if(k==='valor'){
+        const v=reg.campos?.[k];
+        mascaraValor(el);
+        el.value=v===''||v==null?'':centavos.format(Number(v));
+      }
+
     });
 
     $('#editor').showModal();
@@ -1993,7 +2033,7 @@ $('#formEditar').onsubmit=e=>{
 
   if(!e.target.reportValidity()) return;
 
-  const dados=Object.fromEntries(new FormData(e.target));
+  const dados=valoresParaEnvio(e.target,Object.fromEntries(new FormData(e.target)));
 
   if(registro?.tipo==='receita') saidaNegativa(dados);
 
