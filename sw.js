@@ -1,85 +1,59 @@
+const CACHE_NAME = 'meus-gastos-v2';
 
-const CACHE_NAME = 'meus-gastos-estaticos-v1';
-
-const ARQUIVOS = [
-  './',
-  './index.html',
-  './manifest.webmanifest',
-  './icon.svg'
-];
+const APP_URL = new URL('./', self.registration.scope);
 
 self.addEventListener('install', event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
 
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(ARQUIVOS))
-      .then(() => self.skipWaiting())
-  );
+    // Armazena somente a página do aplicativo.
+    await cache.add(APP_URL);
 
+    await self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    const nomes = await caches.keys();
 
-  event.waitUntil(
-    caches.keys().then(keys =>
-      Promise.all(
-        keys
-          .filter(key => key !== CACHE_NAME)
-          .map(key => caches.delete(key))
-      )
-    ).then(() => self.clients.claim())
-  );
+    await Promise.all(
+      nomes
+        .filter(nome => nome.startsWith('meus-gastos-') &&
+                        nome !== CACHE_NAME)
+        .map(nome => caches.delete(nome))
+    );
 
+    await self.clients.claim();
+  })());
 });
 
+// Somente a página principal terá fallback offline.
+// Nenhum dado financeiro ou resposta da API será armazenado.
 self.addEventListener('fetch', event => {
+  const request = event.request;
 
-  const url = new URL(event.request.url);
+  if (request.method !== 'GET') return;
+  if (request.mode !== 'navigate') return;
 
-  // Nunca armazenar dados financeiros ou respostas da API.
-  if (
-    url.origin !== self.location.origin ||
-    url.pathname.includes('/api') ||
-    event.request.method !== 'GET'
-  ) {
-    return;
-  }
+  const url = new URL(request.url);
 
-  // Somente arquivos estáticos do aplicativo.
-  event.respondWith(
-    fetch(event.request)
-      .then(response => {
+  if (url.origin !== self.location.origin) return;
 
-        if (
-          response.ok &&
-          response.type === 'basic'
-        ) {
-          const copia = response.clone();
+  event.respondWith((async () => {
+    try {
+      return await fetch(request);
+    } catch (error) {
+      const cache = await caches.open(CACHE_NAME);
+      const pagina = await cache.match(APP_URL);
 
-          caches.open(CACHE_NAME)
-            .then(cache => cache.put(event.request, copia));
+      return pagina || new Response(
+        'Aplicativo indisponível sem conexão.',
+        {
+          status: 503,
+          headers: {'Content-Type': 'text/plain; charset=utf-8'}
         }
-
-        return response;
-
-      })
-      .catch(async () => {
-
-        const salvo = await caches.match(event.request);
-
-        if (salvo) return salvo;
-
-        return new Response(
-          'Conecte-se à internet para utilizar o Meus Gastos.',
-          {
-            status: 503,
-            headers: {
-              'Content-Type': 'text/plain;charset=utf-8'
-            }
-          }
-        );
-
-      })
-  );
-
+      );
+    }
+  })());
 });
