@@ -429,6 +429,12 @@ dialog h2{margin-top:0}
 .contabil .destaque:first-child{border-bottom:1px solid #cfe0d4}
 .contabil .soma{border-bottom:1px solid var(--muted)}
 .contabil .total{border-bottom:3px double var(--muted)}
+/* caixa de baixa */
+.rowitem.com-baixa{align-items:center;gap:8px}
+.com-baixa .name{flex:1;min-width:0}
+.baixa{display:flex;align-items:center;justify-content:center;flex:0 0 36px;min-height:44px;cursor:pointer}
+.baixa input{width:24px;height:24px;margin:0;accent-color:var(--green);cursor:pointer}
+.baixado .name{opacity:.7}
 </style>
 </head>
 
@@ -1295,6 +1301,8 @@ function renderizar(r){
 
     marcar.onclick=async()=>{
 
+      if(paga&&!confirm('Desfazer o pagamento da fatura "'+n+'"?')) return;
+
       marcar.disabled=true;
 
       try{
@@ -1452,12 +1460,26 @@ function bloco(titulo,valor,tema,legenda){
   return corpo;
 }
 
-function botaoMarca(texto,feito,acao){
-  const b=criar('button','primarybtn'+(feito?' leve':''),texto);
-  b.type='button';
-  b.style.marginTop='4px';
-  b.onclick=()=>{ b.disabled=true; acao(); };
-  return b;
+// Caixa de baixa: confirma somente ao desmarcar
+function caixaMarca(row,feito,rotulo,acao){
+  const l=criar('label','baixa');
+  const c=document.createElement('input');
+  c.type='checkbox';
+  c.checked=feito;
+  c.setAttribute('aria-label',rotulo);
+  l.onclick=e=>e.stopPropagation(); // não abre a edição da linha
+  c.onchange=()=>{
+    if(!c.checked&&!confirm('Desfazer a baixa de "'+rotulo+'"?')){
+      c.checked=true;
+      return;
+    }
+    c.disabled=true;
+    acao();
+  };
+  l.appendChild(c);
+  row.prepend(l);
+  row.classList.add('com-baixa');
+  if(feito) row.classList.add('baixado');
 }
 
 function resumoNovo(r){
@@ -1524,18 +1546,24 @@ function resumoNovo(r){
 
   corpo=bloco('Dependentes',somar(recebidos),'tema-dep','A receber: '+real(aReceber));
   recebidos.forEach(x=>{
-    linha(corpo,x.descricao,x.valor,'Previsto para '+x.data,'pos',x.ref);
-    corpo.appendChild(botaoMarca(
-      x.ok?'✓ Recebido (desfazer)':'Recebido',x.ok,()=>alternar(x.chave)));
+    linha(corpo,x.descricao,x.valor,(x.ok?'✓ Recebido · ':'Previsto para ')+x.data,x.ok?'pos':'neg',x.ref);
+    caixaMarca(corpo.lastElementChild,x.ok,x.descricao,()=>alternar(x.chave));
   });
 
   corpo=bloco('Despesas Fixas',somar(fixos),'',
     'Falta pagar: '+real(somar(fixos.filter(x=>!x.pago))));
   fixos.forEach(c=>{
-    linha(corpo,c.nome,c.valor,c.bloco+' · Vence '+c.venc,'neg',c.ref);
-    corpo.appendChild(botaoMarca(
-      c.pago?'✓ Pago (desfazer)':'Pagar',c.pago,()=>alternar(c.chave)));
+    linha(corpo,c.nome,c.valor,c.bloco+(c.pago?' · ✓ Pago · venc. ':' · Vence ')+c.venc,c.pago?'pos':'neg',c.ref);
+    caixaMarca(corpo.lastElementChild,c.pago,c.nome,()=>alternar(c.chave));
   });
+  const fecho=criar('div','contabil');
+  [['Pago',somar(fixos.filter(x=>x.pago)),''],
+   ['Falta pagar',somar(fixos.filter(x=>!x.pago)),'total']].forEach(([t,v,k])=>{
+    const d=criar('div','lanc '+k);
+    d.append(criar('span','',t),criar('b','',real(v)));
+    fecho.appendChild(d);
+  });
+  corpo.appendChild(fecho);
   const ver=criar('button','linkbtn','Ver Fixos →');
   ver.type='button';
   ver.onclick=()=>abrir('fixos');
@@ -1550,18 +1578,16 @@ function resumoNovo(r){
 
     if(!c.nomes.length) return;
 
-    box.appendChild(botaoMarca(
-      c.pago?'✓ Fatura paga (desfazer)':'Pagar fatura',
-      c.pago,
-      async()=>{
-        try{
-          for(const n of c.nomes){
-            await chamarAPI('marcarPaga',
-              Number($('#mes').value),Number($('#ano').value),n,!c.pago);
-          }
-        }catch(e){ erro(e); return; }
-        await carregar();
-      }));
+    linha(box,c.pago?'✓ Fatura paga':'Dar baixa na fatura',c.total,venc,c.pago?'pos':'neg');
+    caixaMarca(box.lastElementChild,c.pago,'Fatura '+c.nome,async()=>{
+      try{
+        for(const n of c.nomes){
+          await chamarAPI('marcarPaga',
+            Number($('#mes').value),Number($('#ano').value),n,!c.pago);
+        }
+      }catch(e){ erro(e); }
+      await carregar();
+    });
   });
 }
 
