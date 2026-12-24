@@ -396,7 +396,6 @@ dialog h2{margin-top:0}
 .primarybtn.leve{background:#eaf5ed;color:#176b43}
 
 /* INSTALAÇÃO PWA */
-
 .install-app{
   display:none;
   position:fixed;
@@ -411,12 +410,16 @@ dialog h2{margin-top:0}
   font-weight:800;
   box-shadow:0 5px 18px #176b4350
 }
-.install-app.visible{
-  display:block
-}
+.install-app.visible{display:block}
 
 @media (display-mode:standalone){
   .install-app{display:none!important}
+}
+@media (max-width:360px){
+  .brand{font-size:18px}
+  .novo{padding:0 10px}
+  .months{gap:4px}
+  .seta{flex-basis:36px}
 }
 </style>
 </head>
@@ -428,7 +431,7 @@ dialog h2{margin-top:0}
   <div class="topline">
     <div class="brand">◈ <span>MEUS</span> GASTOS</div>
     <div class="acoes">
-      <button class="iconbtn" type="button" title="Atualizar" onclick="carregar()">↻</button>
+      <button class="iconbtn" type="button" title="Atualizar" aria-label="Atualizar" onclick="carregar()">↻</button>
       <button class="novo" type="button" onclick="abrirFormulario()">＋ Novo</button>
     </div>
   </div>
@@ -442,7 +445,7 @@ dialog h2{margin-top:0}
 </header>
 
 <main>
-<div id="aviso" class="notice" role="status"></div>
+<div id="aviso" class="notice" role="status" aria-live="polite"></div>
 
 <section id="pg-resumo" class="page active">
   <div class="eyebrow">Visão Geral do Período</div>
@@ -480,19 +483,19 @@ dialog h2{margin-top:0}
 
   <div class="sectionhead">
     <h2>Valores Recebidos</h2>
-    <button class="linkbtn" onclick="verReceitas()">Ver Detalhes →</button>
+    <button class="linkbtn" type="button" onclick="verReceitas()">Ver Detalhes →</button>
   </div>
   <div id="valoresRecebidos"></div>
 
   <div class="sectionhead">
     <h2>Despesas por Local</h2>
-    <button class="linkbtn" onclick="abrir('fixos')">Ver Fixos →</button>
+    <button class="linkbtn" type="button" onclick="abrir('fixos')">Ver Fixos →</button>
   </div>
   <div id="resumoLocais"></div>
 
   <div class="sectionhead">
     <h2>Despesas por Cartão</h2>
-    <button class="linkbtn" onclick="abrir('cartoes')">Ver Detalhes →</button>
+    <button class="linkbtn" type="button" onclick="abrir('cartoes')">Ver Detalhes →</button>
   </div>
   <div id="despesasCartoes"></div>
 </section>
@@ -502,10 +505,10 @@ dialog h2{margin-top:0}
   <h1>Transações</h1>
 
   <div class="tabs">
-    <button class="active" data-filtro="todas" onclick="filtrarTransacoes('todas')">Todas</button>
-    <button data-filtro="cartao" onclick="filtrarTransacoes('cartao')">Cartões</button>
-    <button data-filtro="fixo" onclick="filtrarTransacoes('fixo')">Fixos</button>
-    <button data-filtro="receita" onclick="filtrarTransacoes('receita')">Receitas</button>
+    <button class="active" data-filtro="todas" type="button" onclick="filtrarTransacoes('todas')">Todas</button>
+    <button data-filtro="cartao" type="button" onclick="filtrarTransacoes('cartao')">Cartões</button>
+    <button data-filtro="fixo" type="button" onclick="filtrarTransacoes('fixo')">Fixos</button>
+    <button data-filtro="receita" type="button" onclick="filtrarTransacoes('receita')">Receitas</button>
   </div>
 
   <input id="busca" type="search" placeholder="Buscar por nome, categoria ou cartão" aria-label="Buscar" style="margin-bottom:12px">
@@ -562,9 +565,9 @@ dialog h2{margin-top:0}
   <h1 id="formTitulo">Adicionar</h1>
 
   <div class="tabs">
-    <button id="tabCompra" class="active" onclick="tipoForm('compra')">Compra</button>
-    <button id="tabReceita" onclick="tipoForm('receita')">Receita</button>
-    <button id="tabFixo" onclick="tipoForm('fixo')">Fixo</button>
+    <button id="tabCompra" class="active" type="button" onclick="tipoForm('compra')">Compra</button>
+    <button id="tabReceita" type="button" onclick="tipoForm('receita')">Receita</button>
+    <button id="tabFixo" type="button" onclick="tipoForm('fixo')">Fixo</button>
   </div>
 
   <form id="formCompra" class="formcard">
@@ -613,21 +616,17 @@ dialog h2{margin-top:0}
 
 </main>
 
-<nav class="bottom">
-  <button class="navbtn active" data-page="resumo" onclick="abrir('resumo')"><b>⌂</b>Início</button>
-  <button class="navbtn" data-page="transacoes" onclick="abrir('transacoes')"><b>⇄</b>Transações</button>
-  <button class="navbtn" data-page="cartoes" onclick="abrir('cartoes')"><b>▣</b>Cartões</button>
-  <button class="navbtn" data-page="categorias" onclick="abrir('categorias')"><b>◷</b>Categorias</button>
-  <button class="navbtn" data-page="fixos" onclick="abrir('fixos')"><b>≡</b>Fixos</button>
+<nav class="bottom" aria-label="Navegação principal">
+  <button class="navbtn active" type="button" data-page="resumo" onclick="abrir('resumo')"><b>⌂</b>Início</button>
+  <button class="navbtn" type="button" data-page="transacoes" onclick="abrir('transacoes')"><b>⇄</b>Transações</button>
+  <button class="navbtn" type="button" data-page="cartoes" onclick="abrir('cartoes')"><b>▣</b>Cartões</button>
+  <button class="navbtn" type="button" data-page="categorias" onclick="abrir('categorias')"><b>◷</b>Categorias</button>
+  <button class="navbtn" type="button" data-page="fixos" onclick="abrir('fixos')"><b>≡</b>Fixos</button>
 </nav>
 
 </div>
 
-<button
-  id="instalarApp"
-  class="install-app"
-  type="button"
->
+<button id="instalarApp" class="install-app" type="button">
   ↓ Instalar aplicativo
 </button>
 
@@ -638,7 +637,7 @@ dialog h2{margin-top:0}
 
     <button class="primarybtn" type="submit">Salvar</button>
     <button class="primarybtn perigo" type="button" id="excluir">Excluir</button>
-    <button class="primarybtn leve" type="button" onclick="$('#editor').close()">Cancelar</button>
+    <button class="primarybtn leve" type="button" id="cancelarEdicao">Cancelar</button>
 
     <div id="avisoEditar" class="notice" role="status"></div>
   </form>
@@ -651,7 +650,6 @@ const $ = s => document.querySelector(s);
 const todos = s => document.querySelectorAll(s);
 
 /* ENDEREÇO DA API - CLOUDFLARE WORKER */
-
 const API = 'https://super-rain-c36a.saymmon.workers.dev';
 
 const MESES = [
@@ -673,12 +671,15 @@ const real = v =>
   });
 
 const somar = itens =>
-  itens.reduce((t,x)=>t+Number(x.valor||0),0);
+  (itens || []).reduce((t,x)=>t+Number(x.valor||0),0);
 
-const aviso = t => $('#aviso').textContent = t || '';
+const aviso = t => {
+  $('#aviso').textContent = t || '';
+};
 
-const erro = e =>
+const erro = e => {
   aviso('Erro: '+(e && e.message ? e.message : e));
+};
 
 const agora = new Date();
 
@@ -751,27 +752,21 @@ async function chamarAPI(funcao,...args){
   let resultado;
 
   try{
-
     resultado = await resposta.json();
-
   }catch(e){
-
     throw new Error(
       'O servidor não retornou uma resposta JSON válida.'
     );
   }
 
   if(resultado.senhaErrada){
-
     senhaApp = null;
-
     throw new Error(
-      'Senha incorreta. Atualize a página e tente novamente.'
+      'Senha incorreta. Informe novamente a senha.'
     );
   }
 
   if(!resultado.ok){
-
     throw new Error(
       resultado.erro || 'Erro ao executar a operação.'
     );
@@ -822,7 +817,6 @@ function abrir(p){
   });
 
   window.scrollTo(0,0);
-
   aviso('');
 }
 
@@ -845,9 +839,7 @@ function mudarMes(passo){
 }
 
 function abrirFormulario(){
-
   abrir('form');
-
   tipoForm('compra');
 }
 
@@ -875,7 +867,6 @@ function tipoForm(t){
 function preencherSelect(el,lista){
 
   el.innerHTML='';
-
   el.add(new Option('Selecione',''));
 
   (lista||[]).forEach(v=>{
@@ -907,7 +898,6 @@ async function carregarListas(){
     );
 
   }catch(e){
-
     erro(e);
   }
 
@@ -916,10 +906,9 @@ async function carregarListas(){
     const campos=await chamarAPI('getCamposFixos');
 
     const box=$('#camposFixos');
-
     box.innerHTML='';
 
-    campos.forEach(c=>{
+    (campos||[]).forEach(c=>{
 
       box.appendChild(
         criar('label','',c.titulo)
@@ -930,15 +919,11 @@ async function carregarListas(){
       );
 
       if(c.tipo==='lista'){
-
         preencherSelect(el,c.opcoes);
-
       }else{
-
         el.type=c.tipo;
 
         if(c.tipo==='number'){
-
           el.step='0.01';
           el.inputMode='decimal';
         }
@@ -955,14 +940,17 @@ async function carregarListas(){
 
     });
 
-  }catch(e){
+    if(!campos || !campos.length){
+      box.textContent='Nenhum campo de despesa fixa foi retornado.';
+    }
 
+  }catch(e){
     $('#camposFixos').textContent=
       'Erro ao carregar campos: '+e.message;
   }
 }
 
-/* RESUMO */
+/* CARREGAR RESUMO */
 
 async function carregar(){
 
@@ -972,13 +960,29 @@ async function carregar(){
 
   try{
 
-    const r=await chamarAPI(
+    const resposta=await chamarAPI(
       'getResumo',
       Number($('#mes').value),
       Number($('#ano').value)
     );
 
     if(pedido!==ultimoPedido) return;
+
+    if(!resposta || typeof resposta!=='object'){
+      throw new Error('O servidor retornou um resumo vazio ou inválido.');
+    }
+
+    const r={
+      ...resposta,
+      cartoes:resposta.cartoes||{},
+      pagos:resposta.pagos||{},
+      contas:resposta.contas||[],
+      compras:resposta.compras||[],
+      lista:resposta.lista||[],
+      categorias:resposta.categorias||{},
+      receitas:Number(resposta.receitas||0),
+      fixos:Number(resposta.fixos||0)
+    };
 
     resumoAtual=r;
 
@@ -987,8 +991,7 @@ async function carregar(){
     aviso('');
 
   }catch(e){
-
-    erro(e);
+    if(pedido===ultimoPedido) erro(e);
   }
 }
 
@@ -1001,8 +1004,8 @@ const recentes=(a,b)=>
   ordem(b.data)-ordem(a.data);
 
 const dependente=x=>
-  /cr[ée]dito\s+(pai|andre)/i.test(x.categoria)||
-  /fatura\s+(pai|andre)/i.test(x.descricao);
+  /cr[ée]dito\s+(pai|andre)/i.test(x.categoria||'')||
+  /fatura\s+(pai|andre)/i.test(x.descricao||'');
 
 const grupos=r=>[
   {
@@ -1035,7 +1038,7 @@ function caixa(alvo,titulo,valor,tema,cor,legenda){
 
   const v=criar(
     'span',
-    'money '+cor,
+    'money '+(cor||''),
     real(valor)
   );
 
@@ -1049,7 +1052,6 @@ function caixa(alvo,titulo,valor,tema,cor,legenda){
   card.appendChild(topo);
 
   if(legenda){
-
     card.appendChild(
       criar('div','sub',legenda)
     );
@@ -1067,18 +1069,14 @@ function linha(alvo,nome,valor,detalhe,cor,ref){
   ).toLowerCase();
 
   if(id.includes('recanto')){
-
     d.classList.add('local-recanto');
-
   }else if(id.includes('albatroz')){
-
     d.classList.add('local-albatroz');
   }
 
   const a=criar('div','name',nome);
 
   if(detalhe){
-
     a.appendChild(
       criar('small','',detalhe)
     );
@@ -1094,9 +1092,7 @@ function linha(alvo,nome,valor,detalhe,cor,ref){
   );
 
   if(ref){
-
     d.classList.add('editavel');
-
     d.onclick=()=>editar(ref,nome);
   }
 
@@ -1109,7 +1105,11 @@ function linha(alvo,nome,valor,detalhe,cor,ref){
 
 function vazio(alvo,msg){
 
-  $(alvo).appendChild(
+  const destino=typeof alvo==='string'?$(alvo):alvo;
+
+  if(!destino) return;
+
+  destino.appendChild(
     criar('div','empty',msg)
   );
 }
@@ -1136,14 +1136,9 @@ function renderizar(r){
   $('#saldo').className=
     'amount '+(saldo<0?'red':'green');
 
-  $('#receitasResumo').textContent=
-    real(r.receitas);
-
-  $('#despesasResumo').textContent=
-    real(despesas);
-
-  $('#cartoesResumo').textContent=
-    real(totalCartoes);
+  $('#receitasResumo').textContent=real(r.receitas);
+  $('#despesasResumo').textContent=real(despesas);
+  $('#cartoesResumo').textContent=real(totalCartoes);
 
   $('#fixosResumo').textContent=
     $('#totalFixos').textContent=real(r.fixos);
@@ -1172,7 +1167,7 @@ function renderizar(r){
   ['Recanto','Albatroz'].forEach(local=>{
 
     const total=somar(
-      (r.contas||[]).filter(c=>c.bloco===local)
+      r.contas.filter(c=>c.bloco===local)
     );
 
     $('#total'+local).textContent=real(total);
@@ -1186,7 +1181,6 @@ function renderizar(r){
   });
 
   if(!r.contas.length){
-
     vazio(
       '#fixosLista',
       'Nenhuma despesa fixa neste período.'
@@ -1207,16 +1201,16 @@ function renderizar(r){
   CARTOES.forEach(c=>{
 
     const doBanco=nomes.filter(
-      n=>c.busca.test(n)&&r.cartoes[n]>0
+      n=>c.busca.test(n)&&Number(r.cartoes[n]||0)>0
     );
 
     const total=doBanco.reduce(
-      (s,n)=>s+Number(r.cartoes[n]),
+      (s,n)=>s+Number(r.cartoes[n]||0),
       0
     );
 
     const paga=
-      doBanco.length&&
+      doBanco.length>0&&
       doBanco.every(n=>r.pagos[n]);
 
     caixa(
@@ -1245,7 +1239,6 @@ function renderizar(r){
   );
 
   if(!nomes.length){
-
     vazio(
       '#cartoesLista',
       'Nenhuma fatura encontrada neste período.'
@@ -1270,12 +1263,9 @@ function renderizar(r){
     );
 
     const resumo=criar('summary');
-
     const info=criar('div','card-info');
 
-    info.appendChild(
-      criar('strong','',n)
-    );
+    info.appendChild(criar('strong','',n));
 
     info.appendChild(
       criar(
@@ -1287,7 +1277,6 @@ function renderizar(r){
     );
 
     if(banco){
-
       info.appendChild(
         criar('small','',vencimento(banco))
       );
@@ -1309,16 +1298,12 @@ function renderizar(r){
     const detalhes=criar('div','card-details');
 
     if(!itens.length){
-
-      detalhes.appendChild(
-        criar('div','empty','Nenhuma compra neste cartão.')
-      );
+      vazio(detalhes,'Nenhuma compra neste cartão.');
     }
 
     const paga=!!r.pagos[n];
 
     if(paga){
-
       info.appendChild(
         criar('small','pos','✓ Fatura paga')
       );
@@ -1351,7 +1336,6 @@ function renderizar(r){
       }catch(e){
 
         marcar.disabled=false;
-
         erro(e);
       }
     };
@@ -1369,10 +1353,7 @@ function renderizar(r){
       )
     );
 
-    wrap.append(
-      resumo,
-      detalhes
-    );
+    wrap.append(resumo,detalhes);
 
     $('#cartoesLista').appendChild(wrap);
 
@@ -1382,7 +1363,7 @@ function renderizar(r){
 
   const cats=Object.entries(r.categorias||{})
     .filter(x=>Number(x[1])!==0)
-    .sort((a,b)=>b[1]-a[1]);
+    .sort((a,b)=>Number(b[1])-Number(a[1]));
 
   const total=cats.reduce(
     (s,x)=>s+Number(x[1]),
@@ -1392,7 +1373,6 @@ function renderizar(r){
   $('#totalCategorias').textContent=real(total);
 
   if(!cats.length){
-
     vazio(
       '#categoriasLista',
       'Nenhuma despesa categorizada.'
@@ -1401,10 +1381,9 @@ function renderizar(r){
 
   cats.forEach(([nome,valor])=>{
 
-    const pct=total>0?valor/total*100:0;
+    const pct=total>0?Number(valor)/total*100:0;
 
     const d=criar('div','category');
-
     const top=criar('div','categorytop');
 
     top.append(
@@ -1416,7 +1395,7 @@ function renderizar(r){
 
     barra.appendChild(
       criar('i')
-    ).style.width=Math.max(0,pct)+'%';
+    ).style.width=Math.max(0,Math.min(100,pct))+'%';
 
     d.append(
       top,
@@ -1443,7 +1422,7 @@ function transacoes(r){
   lista.innerHTML='';
 
   const limpo=t=>
-    String(t).normalize('NFD')
+    String(t||'').normalize('NFD')
       .replace(/[\u0300-\u036f]/g,'')
       .toLowerCase();
 
@@ -1470,11 +1449,7 @@ function transacoes(r){
       );
 
       if(!itens.length){
-
-        vazio(
-          '#transacoesLista',
-          'Nenhum valor neste grupo.'
-        );
+        vazio(lista,'Nenhum valor neste grupo.');
       }
 
       itens.slice().sort(recentes).forEach(x=>
@@ -1520,7 +1495,7 @@ function transacoes(r){
       detalhe:c.venc+' · '+c.bloco
     })),
 
-    ...(r.lista||[]).map(x=>({
+    ...r.lista.map(x=>({
       tipo:'receita',
       ref:x.ref,
       nome:x.descricao,
@@ -1538,9 +1513,8 @@ function transacoes(r){
   ).sort(recentes);
 
   if(!todas.length){
-
     vazio(
-      '#transacoesLista',
+      lista,
       'Nenhuma transação encontrada.'
     );
   }
@@ -1574,9 +1548,7 @@ function filtrarTransacoes(f){
 }
 
 function verReceitas(){
-
   abrir('transacoes');
-
   filtrarTransacoes('receita');
 }
 
@@ -1593,6 +1565,8 @@ function enviar(formId,funcao,botao,mensagem){
   form.addEventListener('submit',async e=>{
 
     e.preventDefault();
+
+    if(!form.reportValidity()) return;
 
     btn.disabled=true;
     btn.textContent='Salvando...';
@@ -1617,7 +1591,6 @@ function enviar(formId,funcao,botao,mensagem){
       btn.textContent=botao;
 
       abrir('resumo');
-
       aviso(mensagem);
 
       await carregar();
@@ -1625,7 +1598,6 @@ function enviar(formId,funcao,botao,mensagem){
     }catch(err){
 
       btn.disabled=false;
-
       btn.textContent=botao;
 
       erro(err);
@@ -1665,14 +1637,12 @@ const ROTULOS={
     valor:'Valor total (R$)',
     extra:'Cartão'
   },
-
   receita:{
     data:'Data',
     descricao:'Descrição',
     categoria:'Categoria',
     valor:'Valor (R$)'
   },
-
   fixo:{
     data:'Vencimento',
     categoria:'Conta',
@@ -1697,20 +1667,21 @@ async function editar(ref,nome){
       nome
     );
 
+    if(!reg || !ROTULOS[reg.tipo]){
+      throw new Error('O servidor retornou um registro inválido.');
+    }
+
     aviso('');
 
     registro=reg;
-
     confirmar=false;
 
     $('#excluir').textContent='Excluir';
-
     $('#avisoEditar').textContent='';
 
     ocupado(false);
 
     const box=$('#camposEditar');
-
     box.innerHTML='';
 
     Object.entries(ROTULOS[reg.tipo]).forEach(([k,rotulo])=>{
@@ -1719,21 +1690,17 @@ async function editar(ref,nome){
         criar('label','',rotulo)
       );
 
+      const opcoes=reg.opcoes||{};
+
       const el=box.appendChild(
         criar(
-          reg.opcoes[k]?'select':'input'
+          opcoes[k]?'select':'input'
         )
       );
 
-      if(reg.opcoes[k]){
-
-        preencherSelect(
-          el,
-          reg.opcoes[k]
-        );
-
+      if(opcoes[k]){
+        preencherSelect(el,opcoes[k]);
       }else{
-
         el.type=
           k==='data'
             ?'date'
@@ -1748,15 +1715,13 @@ async function editar(ref,nome){
 
       el.name=k;
       el.required=true;
-
-      el.value=reg.campos[k]??'';
+      el.value=reg.campos?.[k]??'';
 
     });
 
     $('#editor').showModal();
 
   }catch(e){
-
     erro(e);
   }
 }
@@ -1767,8 +1732,9 @@ const ocupado=v=>
 
 async function gravar(funcao,extras,mensagem){
 
-  ocupado(true);
+  if(!registro) return;
 
+  ocupado(true);
   $('#avisoEditar').textContent='Gravando...';
 
   try{
@@ -1802,6 +1768,8 @@ $('#formEditar').onsubmit=e=>{
 
   e.preventDefault();
 
+  if(!e.target.reportValidity()) return;
+
   gravar(
     'salvarEdicao',
     Object.fromEntries(new FormData(e.target)),
@@ -1827,6 +1795,17 @@ $('#excluir').onclick=()=>{
     'Lançamento excluído.'
   );
 };
+
+$('#cancelarEdicao').onclick=()=>{
+  $('#editor').close();
+  registro=null;
+  confirmar=false;
+};
+
+$('#editor').addEventListener('close',()=>{
+  registro=null;
+  confirmar=false;
+});
 
 $('#busca').oninput=()=>{
 
@@ -1854,9 +1833,7 @@ function estaInstalado(){
 function atualizarBotaoInstalacao(){
 
   if(estaInstalado()){
-
     botaoInstalar.classList.remove('visible');
-
     return;
   }
 
@@ -1877,17 +1854,22 @@ botaoInstalar.addEventListener('click',async()=>{
 
   if(eventoInstalacao){
 
-    eventoInstalacao.prompt();
-
-    const resultado =
-      await eventoInstalacao.userChoice;
-
-    if(resultado.outcome==='accepted'){
-
-      botaoInstalar.classList.remove('visible');
-    }
-
+    const evento=eventoInstalacao;
     eventoInstalacao=null;
+
+    try{
+
+      await evento.prompt();
+
+      const resultado=await evento.userChoice;
+
+      if(resultado.outcome==='accepted'){
+        botaoInstalar.classList.remove('visible');
+      }
+
+    }catch(e){
+      console.error('Erro ao iniciar instalação:',e);
+    }
 
     return;
   }
@@ -1896,9 +1878,10 @@ botaoInstalar.addEventListener('click',async()=>{
 
     alert(
       'Para instalar no iPhone:\n\n'+
-      '1. Toque em Compartilhar.\n'+
-      '2. Escolha Adicionar à Tela de Início.\n'+
-      '3. Confirme em Adicionar.'
+      '1. Abra esta página no Safari.\n'+
+      '2. Toque em Compartilhar.\n'+
+      '3. Escolha Adicionar à Tela de Início.\n'+
+      '4. Confirme em Adicionar.'
     );
 
     return;
@@ -1915,7 +1898,6 @@ botaoInstalar.addEventListener('click',async()=>{
 window.addEventListener('appinstalled',()=>{
 
   botaoInstalar.classList.remove('visible');
-
   eventoInstalacao=null;
 
 });
@@ -1924,10 +1906,22 @@ if('serviceWorker' in navigator){
 
   window.addEventListener('load',()=>{
 
-    navigator.serviceWorker.register('./sw.js')
-      .catch(e=>console.error(
-        'Erro ao registrar aplicativo:',e
-      ));
+    navigator.serviceWorker.register('./sw.js',{
+      scope:'./'
+    }).then(registroSW=>{
+
+      registroSW.update().catch(e=>{
+        console.warn('Não foi possível verificar atualização do PWA:',e);
+      });
+
+    }).catch(e=>{
+
+      console.error(
+        'Erro ao registrar aplicativo:',
+        e
+      );
+
+    });
 
   });
 
@@ -1938,7 +1932,6 @@ atualizarBotaoInstalacao();
 /* INICIAR APLICAÇÃO */
 
 carregarListas();
-
 carregar();
 
 </script>
