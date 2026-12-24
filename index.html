@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -123,7 +122,7 @@ h2{font-size:19px;margin:24px 0 13px}
   font-weight:800;
   white-space:nowrap
 }
-.wide .amount{font-size:30px}
+.primary.wide .amount{font-size:30px}
 .green{color:var(--green)}
 .red{color:var(--red)}
 .sub{font-size:13px;color:var(--muted);margin-top:8px}
@@ -458,13 +457,19 @@ dialog h2{margin-top:0}
       <div class="sub">Receitas consideradas menos despesas do período</div>
     </div>
 
-    <div class="card">
-      <div class="label">Receitas</div>
-      <div class="amount green" id="receitasResumo">...</div>
-      <div class="sub">Recebidas no mês anterior</div>
+    <div class="card tema tema-saymon">
+      <div class="label">Saldo Saymon</div>
+      <div class="amount green" id="saldoSaymon">...</div>
+      <div class="sub">Recebido no mês anterior</div>
     </div>
 
-    <div class="card">
+    <div class="card tema tema-dep">
+      <div class="label">Saymon + Dependentes</div>
+      <div class="amount green" id="receitasResumo">...</div>
+      <div class="sub">Total recebido no mês anterior</div>
+    </div>
+
+    <div class="card wide">
       <div class="label">Despesas</div>
       <div class="amount red" id="despesasResumo">...</div>
       <div class="sub">Cartões + despesas fixas</div>
@@ -567,6 +572,7 @@ dialog h2{margin-top:0}
   <div class="tabs">
     <button id="tabCompra" class="active" type="button" onclick="tipoForm('compra')">Compra</button>
     <button id="tabReceita" type="button" onclick="tipoForm('receita')">Receita</button>
+    <button id="tabSaida" type="button" onclick="tipoForm('saida')">Saída - Débito</button>
     <button id="tabFixo" type="button" onclick="tipoForm('fixo')">Fixo</button>
   </div>
 
@@ -914,7 +920,23 @@ function tipoForm(t){
 
   });
 
+  // Saída - Débito usa o mesmo formulário da receita
+  const saida=t==='saida';
+  const fr=$('#formReceita');
+
+  $('#tabSaida').classList.toggle('active',saida);
+  if(saida) fr.hidden=false;
+
+  fr.dataset.modo=saida?'saida':'';
+  fr.querySelector('label').textContent=saida?'Data da Saída':'Data do Recebimento';
+  fr.querySelector('.primarybtn').textContent=saida?'Salvar Saída':'Salvar Receita';
+
+  const cat=fr.querySelector('[name=categoria]');
+  const debito=[...cat.options].find(o=>/d[ée]bito|sa[ií]da/i.test(o.value));
+  cat.value=saida&&debito?debito.value:'';
+
   $('#formTitulo').textContent={
+    saida:'Nova Saída - Débito',
     compra:'Nova Compra',
     receita:'Nova Receita',
     fixo:'Nova Despesa Fixa'
@@ -1194,6 +1216,7 @@ function renderizar(r){
     'amount '+(saldo<0?'red':'green');
 
   $('#receitasResumo').textContent=real(r.receitas);
+  $('#saldoSaymon').textContent=real(somar(grupos(r)[0].itens));
   $('#despesasResumo').textContent=real(despesas);
   $('#cartoesResumo').textContent=real(totalCartoes);
 
@@ -1636,6 +1659,15 @@ function enviar(formId,funcao,botao,mensagem){
         new FormData(form)
       );
 
+      // Saída/débito: grava negativo para diminuir do Recebido Saymon
+      if(funcao==='salvarReceita'){
+        if(form.dataset.modo==='saida'){
+          dados.valor=String(-Math.abs(Number(dados.valor)));
+        }else{
+          saidaNegativa(dados);
+        }
+      }
+
       await chamarAPI(funcao,dados);
 
       form.reset();
@@ -1683,6 +1715,14 @@ enviar(
   'Salvar Despesa Fixa',
   'Despesa fixa salva.'
 );
+
+/* SAÍDAS / DÉBITOS */
+
+function saidaNegativa(dados){
+  if(/d[ée]bito|sa[ií]da/i.test(dados.categoria||'')){
+    dados.valor=String(-Math.abs(Number(dados.valor)));
+  }
+}
 
 /* EDITAR E EXCLUIR */
 
@@ -1827,9 +1867,13 @@ $('#formEditar').onsubmit=e=>{
 
   if(!e.target.reportValidity()) return;
 
+  const dados=Object.fromEntries(new FormData(e.target));
+
+  if(registro?.tipo==='receita') saidaNegativa(dados);
+
   gravar(
     'salvarEdicao',
-    Object.fromEntries(new FormData(e.target)),
+    dados,
     'Alteração salva.'
   );
 };
