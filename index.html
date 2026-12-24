@@ -460,7 +460,7 @@ dialog h2{margin-top:0}
     <div class="card tema tema-saymon">
       <div class="label">Saldo Saymon</div>
       <div class="amount green" id="saldoSaymon">...</div>
-      <div class="sub">Recebido no mês anterior</div>
+      <div class="sub" id="detalheSaymon">Recebido no mês anterior</div>
     </div>
 
     <div class="card tema tema-dep">
@@ -1087,11 +1087,14 @@ const dependente=x=>
   /cr[ée]dito\s+(pai|andre)/i.test(x.categoria||'')||
   /fatura\s+(pai|andre)/i.test(x.descricao||'');
 
+const ehSaida=x=>
+  /d[ée]bito|sa[ií]da/i.test(x.categoria||'');
+
 const grupos=r=>[
   {
     titulo:'Recebido Saymon',
     tema:'tema-saymon',
-    itens:(r.lista||[]).filter(x=>!dependente(x))
+    itens:(r.lista||[]).filter(x=>!dependente(x)&&!ehSaida(x))
   },
   {
     titulo:'Recebido Dependentes',
@@ -1217,7 +1220,13 @@ function renderizar(r){
     'amount '+(saldo<0?'red':'green');
 
   $('#receitasResumo').textContent=real(r.receitas);
-  $('#saldoSaymon').textContent=real(somar(grupos(r)[0].itens));
+  // Saldo Saymon = o que entrou menos o que saiu
+  const entrou=somar(grupos(r)[0].itens);
+  const saiu=somar(r.lista.filter(x=>!dependente(x)&&ehSaida(x)));
+
+  $('#saldoSaymon').textContent=real(entrou+saiu);
+  $('#detalheSaymon').textContent=
+    'Entrou '+real(entrou)+' · Saiu '+real(Math.abs(saiu));
   $('#despesasResumo').textContent=real(despesas);
   $('#cartoesResumo').textContent=real(totalCartoes);
 
@@ -1517,7 +1526,7 @@ function transacoes(r){
   if(filtroAtual==='saida'){
 
     const saidas=(r.lista||[]).filter(x=>
-      /d[ée]bito|sa[ií]da/i.test(x.categoria||'')&&
+      ehSaida(x)&&
       achou(x.descricao,x.data+' '+x.categoria)
     ).sort(recentes);
 
