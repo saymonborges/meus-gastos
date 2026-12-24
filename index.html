@@ -435,6 +435,9 @@ dialog h2{margin-top:0}
 .baixa{display:flex;align-items:center;justify-content:center;flex:0 0 36px;min-height:44px;cursor:pointer}
 .baixa input{width:24px;height:24px;margin:0;accent-color:var(--green);cursor:pointer}
 .baixado .name{opacity:.7}
+.venc-linha{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;column-gap:10px}
+.venc-linha .baixa{flex:0 0 auto;gap:6px;font-size:13px}
+.venc-linha .baixa input{width:22px;height:22px}
 </style>
 </head>
 
@@ -1571,15 +1574,20 @@ function resumoNovo(r){
 
   cartoes.forEach(c=>{
     const venc=vencimento(c).replace('Vencimento: ','Vence ');
-    const box=bloco(c.nome,c.total,c.tema,venc+(c.pago?' · ✓ Paga':''));
+    const box=bloco(c.nome,c.total,c.tema,(c.pago?'✓ Paga · ':'')+venc);
 
     r.compras.filter(x=>c.busca.test(x.cartao)).sort(recentes).forEach(x=>
       linha(box,x.nome,x.valor,'Compra '+x.data+' · '+x.cartao,'neg',x.ref));
 
     if(!c.nomes.length) return;
 
-    linha(box,c.pago?'✓ Fatura paga':'Dar baixa na fatura',c.total,venc,c.pago?'pos':'neg');
-    caixaMarca(box.lastElementChild,c.pago,'Fatura '+c.nome,async()=>{
+    // caixa de baixa no cabeçalho, ao lado do vencimento
+    const info=box.parentElement.querySelector('.card-info');
+    const topoVenc=criar('div','venc-linha');
+    topoVenc.appendChild(info.querySelector('small'));
+    info.appendChild(topoVenc);
+
+    caixaMarca(topoVenc,c.pago,'Fatura '+c.nome,async()=>{
       try{
         for(const n of c.nomes){
           await chamarAPI('marcarPaga',
@@ -1588,6 +1596,9 @@ function resumoNovo(r){
       }catch(e){ erro(e); }
       await carregar();
     });
+    const marca=topoVenc.querySelector('.baixa');
+    marca.appendChild(criar('span','',c.pago?'Baixada':'Dar baixa'));
+    topoVenc.appendChild(marca);
   });
 }
 
