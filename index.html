@@ -4,8 +4,17 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f3f7f4">
+<meta name="theme-color" content="#198754">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Gastos">
+
 <title>Meus Gastos</title>
+
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icone.png" type="image/png">
+<link rel="apple-touch-icon" href="./icone.png">
 
 <style>
 :root{
@@ -385,6 +394,30 @@ dialog::backdrop{background:#0007}
 dialog h2{margin-top:0}
 .primarybtn.perigo{background:#c62828}
 .primarybtn.leve{background:#eaf5ed;color:#176b43}
+
+/* INSTALAÇÃO PWA */
+
+.install-app{
+  display:none;
+  position:fixed;
+  z-index:30;
+  bottom:180px;
+  right:max(18px,calc((100vw - 520px)/2));
+  border:0;
+  border-radius:16px;
+  padding:13px 18px;
+  background:#176b43;
+  color:white;
+  font-weight:800;
+  box-shadow:0 5px 18px #176b4350
+}
+.install-app.visible{
+  display:block
+}
+
+@media (display-mode:standalone){
+  .install-app{display:none!important}
+}
 </style>
 </head>
 
@@ -464,7 +497,6 @@ dialog h2{margin-top:0}
   <div id="despesasCartoes"></div>
 </section>
 
-
 <section id="pg-transacoes" class="page">
   <div class="eyebrow">Movimentações</div>
   <h1>Transações</h1>
@@ -481,13 +513,11 @@ dialog h2{margin-top:0}
   <div id="transacoesLista"></div>
 </section>
 
-
 <section id="pg-cartoes" class="page">
   <div class="eyebrow">Controle de Faturas</div>
   <h1>Cartões</h1>
   <div id="cartoesLista"></div>
 </section>
-
 
 <section id="pg-categorias" class="page">
   <div class="eyebrow">Análise de Despesas</div>
@@ -501,7 +531,6 @@ dialog h2{margin-top:0}
   <h2>Distribuição por Categoria</h2>
   <div id="categoriasLista"></div>
 </section>
-
 
 <section id="pg-fixos" class="page">
   <div class="eyebrow">Contas e Compromissos</div>
@@ -527,7 +556,6 @@ dialog h2{margin-top:0}
   <h2>Lançamentos do Período</h2>
   <div id="fixosLista"></div>
 </section>
-
 
 <section id="pg-form" class="page">
   <div class="eyebrow">Novo Lançamento</div>
@@ -561,7 +589,6 @@ dialog h2{margin-top:0}
     <button class="primarybtn" type="submit">Salvar Compra</button>
   </form>
 
-
   <form id="formReceita" class="formcard" hidden>
     <label>Data do Recebimento</label>
     <input type="date" name="data" required>
@@ -578,7 +605,6 @@ dialog h2{margin-top:0}
     <button class="primarybtn" type="submit">Salvar Receita</button>
   </form>
 
-
   <form id="formFixo" class="formcard" hidden>
     <div id="camposFixos">Carregando campos...</div>
     <button class="primarybtn" type="submit">Salvar Despesa Fixa</button>
@@ -586,7 +612,6 @@ dialog h2{margin-top:0}
 </section>
 
 </main>
-
 
 <nav class="bottom">
   <button class="navbtn active" data-page="resumo" onclick="abrir('resumo')"><b>⌂</b>Início</button>
@@ -598,6 +623,13 @@ dialog h2{margin-top:0}
 
 </div>
 
+<button
+  id="instalarApp"
+  class="install-app"
+  type="button"
+>
+  ↓ Instalar aplicativo
+</button>
 
 <dialog id="editor">
   <form id="formEditar">
@@ -612,20 +644,15 @@ dialog h2{margin-top:0}
   </form>
 </dialog>
 
-
 <script>
 'use strict';
 
 const $ = s => document.querySelector(s);
 const todos = s => document.querySelectorAll(s);
 
-
-/* =========================================================
-   ENDEREÇO DA API - CLOUDFLARE WORKER
-   ========================================================= */
+/* ENDEREÇO DA API - CLOUDFLARE WORKER */
 
 const API = 'https://super-rain-c36a.saymmon.workers.dev';
-
 
 const MESES = [
   'Janeiro','Fevereiro','Março','Abril',
@@ -653,25 +680,18 @@ const aviso = t => $('#aviso').textContent = t || '';
 const erro = e =>
   aviso('Erro: '+(e && e.message ? e.message : e));
 
-
 const agora = new Date();
 
 const hoje = new Date(
   agora.getTime()-agora.getTimezoneOffset()*60000
 ).toISOString().slice(0,10);
 
-
 let resumoAtual = null;
 let filtroAtual = 'todas';
 let ultimoPedido = 0;
 let senhaApp = null;
 
-
-/* =========================================================
-   COMUNICAÇÃO COM GOOGLE APPS SCRIPT
-   ATRAVÉS DO CLOUDFLARE WORKER
-   ========================================================= */
-
+/* COMUNICAÇÃO COM GOOGLE APPS SCRIPT */
 
 async function obterSenha(){
 
@@ -691,7 +711,6 @@ async function obterSenha(){
 
   return senhaApp;
 }
-
 
 async function chamarAPI(funcao,...args){
 
@@ -725,11 +744,9 @@ async function chamarAPI(funcao,...args){
     );
   }
 
-
   if(!resposta.ok){
     throw new Error('Erro HTTP '+resposta.status);
   }
-
 
   let resultado;
 
@@ -744,7 +761,6 @@ async function chamarAPI(funcao,...args){
     );
   }
 
-
   if(resultado.senhaErrada){
 
     senhaApp = null;
@@ -754,7 +770,6 @@ async function chamarAPI(funcao,...args){
     );
   }
 
-
   if(!resultado.ok){
 
     throw new Error(
@@ -762,14 +777,10 @@ async function chamarAPI(funcao,...args){
     );
   }
 
-
   return resultado.dados;
 }
 
-
-/* =========================================================
-   INICIALIZAÇÃO
-   ========================================================= */
+/* INICIALIZAÇÃO */
 
 MESES.forEach((m,i)=>{
   $('#mes').add(new Option(m,i));
@@ -777,21 +788,17 @@ MESES.forEach((m,i)=>{
 
 $('#mes').value = agora.getMonth();
 
-
 for(let a=2026;a<=2028;a++){
   $('#ano').add(new Option(a,a));
 }
 
 $('#ano').value = agora.getFullYear();
 
-
 todos('input[type=date]').forEach(x=>{
   x.value=hoje;
 });
 
-
 $('#mes').onchange = $('#ano').onchange = carregar;
-
 
 function criar(tag,classe,texto){
 
@@ -803,7 +810,6 @@ function criar(tag,classe,texto){
 
   return e;
 }
-
 
 function abrir(p){
 
@@ -819,7 +825,6 @@ function abrir(p){
 
   aviso('');
 }
-
 
 function mudarMes(passo){
 
@@ -839,14 +844,12 @@ function mudarMes(passo){
   carregar();
 }
 
-
 function abrirFormulario(){
 
   abrir('form');
 
   tipoForm('compra');
 }
-
 
 function tipoForm(t){
 
@@ -869,7 +872,6 @@ function tipoForm(t){
   }[t];
 }
 
-
 function preencherSelect(el,lista){
 
   el.innerHTML='';
@@ -881,10 +883,7 @@ function preencherSelect(el,lista){
   });
 }
 
-
-/* =========================================================
-   CARREGAR LISTAS E CAMPOS
-   ========================================================= */
+/* CARREGAR LISTAS E CAMPOS */
 
 async function carregarListas(){
 
@@ -911,7 +910,6 @@ async function carregarListas(){
 
     erro(e);
   }
-
 
   try{
 
@@ -964,10 +962,7 @@ async function carregarListas(){
   }
 }
 
-
-/* =========================================================
-   RESUMO
-   ========================================================= */
+/* RESUMO */
 
 async function carregar(){
 
@@ -997,21 +992,17 @@ async function carregar(){
   }
 }
 
-
 const ordem=d=>
   Number(
     String(d||'').split('/').reverse().join('')
   )||0;
 
-
 const recentes=(a,b)=>
   ordem(b.data)-ordem(a.data);
-
 
 const dependente=x=>
   /cr[ée]dito\s+(pai|andre)/i.test(x.categoria)||
   /fatura\s+(pai|andre)/i.test(x.descricao);
-
 
 const grupos=r=>[
   {
@@ -1026,12 +1017,10 @@ const grupos=r=>[
   }
 ];
 
-
 const vencimento=c=>
   'Vencimento: '+c.dia+'/' +
   String(Number($('#mes').value)+1).padStart(2,'0')+
   '/'+$('#ano').value;
-
 
 function caixa(alvo,titulo,valor,tema,cor,legenda){
 
@@ -1069,7 +1058,6 @@ function caixa(alvo,titulo,valor,tema,cor,legenda){
   $(alvo).appendChild(card);
 }
 
-
 function linha(alvo,nome,valor,detalhe,cor,ref){
 
   const d=criar('div','rowitem');
@@ -1087,7 +1075,6 @@ function linha(alvo,nome,valor,detalhe,cor,ref){
     d.classList.add('local-albatroz');
   }
 
-
   const a=criar('div','name',nome);
 
   if(detalhe){
@@ -1096,7 +1083,6 @@ function linha(alvo,nome,valor,detalhe,cor,ref){
       criar('small','',detalhe)
     );
   }
-
 
   d.append(
     a,
@@ -1107,14 +1093,12 @@ function linha(alvo,nome,valor,detalhe,cor,ref){
     )
   );
 
-
   if(ref){
 
     d.classList.add('editavel');
 
     d.onclick=()=>editar(ref,nome);
   }
-
 
   (
     typeof alvo==='string'
@@ -1123,7 +1107,6 @@ function linha(alvo,nome,valor,detalhe,cor,ref){
   ).appendChild(d);
 }
 
-
 function vazio(alvo,msg){
 
   $(alvo).appendChild(
@@ -1131,10 +1114,7 @@ function vazio(alvo,msg){
   );
 }
 
-
-/* =========================================================
-   RENDERIZAÇÃO DO RESUMO
-   ========================================================= */
+/* RENDERIZAÇÃO DO RESUMO */
 
 function renderizar(r){
 
@@ -1150,7 +1130,6 @@ function renderizar(r){
 
   const saldo=
     Number(r.receitas||0)-despesas;
-
 
   $('#saldo').textContent=real(saldo);
 
@@ -1169,7 +1148,6 @@ function renderizar(r){
   $('#fixosResumo').textContent=
     $('#totalFixos').textContent=real(r.fixos);
 
-
   [
     '#valoresRecebidos',
     '#resumoLocais',
@@ -1181,7 +1159,6 @@ function renderizar(r){
     $(s).innerHTML='';
   });
 
-
   grupos(r).forEach(g=>
     caixa(
       '#valoresRecebidos',
@@ -1191,7 +1168,6 @@ function renderizar(r){
       'pos'
     )
   );
-
 
   ['Recanto','Albatroz'].forEach(local=>{
 
@@ -1209,7 +1185,6 @@ function renderizar(r){
     );
   });
 
-
   if(!r.contas.length){
 
     vazio(
@@ -1217,7 +1192,6 @@ function renderizar(r){
       'Nenhuma despesa fixa neste período.'
     );
   }
-
 
   r.contas.forEach(c=>
     linha(
@@ -1229,7 +1203,6 @@ function renderizar(r){
       c.ref
     )
   );
-
 
   CARTOES.forEach(c=>{
 
@@ -1246,7 +1219,6 @@ function renderizar(r){
       doBanco.length&&
       doBanco.every(n=>r.pagos[n]);
 
-
     caixa(
       '#despesasCartoes',
       c.nome,
@@ -1256,7 +1228,6 @@ function renderizar(r){
       vencimento(c)+(paga?' · ✓ Paga':'')
     );
   });
-
 
   const falta=nomes
     .filter(n=>!r.pagos[n])
@@ -1273,7 +1244,6 @@ function renderizar(r){
     'neg'
   );
 
-
   if(!nomes.length){
 
     vazio(
@@ -1281,7 +1251,6 @@ function renderizar(r){
       'Nenhuma fatura encontrada neste período.'
     );
   }
-
 
   nomes.forEach(n=>{
 
@@ -1324,7 +1293,6 @@ function renderizar(r){
       );
     }
 
-
     const total=criar('div','card-total');
 
     total.append(
@@ -1332,16 +1300,13 @@ function renderizar(r){
       criar('small','','Total da Fatura')
     );
 
-
     resumo.append(
       info,
       total,
       criar('span','card-arrow','⌄')
     );
 
-
     const detalhes=criar('div','card-details');
-
 
     if(!itens.length){
 
@@ -1349,7 +1314,6 @@ function renderizar(r){
         criar('div','empty','Nenhuma compra neste cartão.')
       );
     }
-
 
     const paga=!!r.pagos[n];
 
@@ -1360,7 +1324,6 @@ function renderizar(r){
       );
     }
 
-
     const marcar=criar(
       'button',
       'primarybtn'+(paga?' leve':''),
@@ -1368,7 +1331,6 @@ function renderizar(r){
     );
 
     marcar.type='button';
-
 
     marcar.onclick=async()=>{
 
@@ -1394,9 +1356,7 @@ function renderizar(r){
       }
     };
 
-
     detalhes.appendChild(marcar);
-
 
     itens.forEach(c=>
       linha(
@@ -1409,7 +1369,6 @@ function renderizar(r){
       )
     );
 
-
     wrap.append(
       resumo,
       detalhes
@@ -1419,9 +1378,7 @@ function renderizar(r){
 
   });
 
-
   transacoes(r);
-
 
   const cats=Object.entries(r.categorias||{})
     .filter(x=>Number(x[1])!==0)
@@ -1434,7 +1391,6 @@ function renderizar(r){
 
   $('#totalCategorias').textContent=real(total);
 
-
   if(!cats.length){
 
     vazio(
@@ -1442,7 +1398,6 @@ function renderizar(r){
       'Nenhuma despesa categorizada.'
     );
   }
-
 
   cats.forEach(([nome,valor])=>{
 
@@ -1479,10 +1434,7 @@ function renderizar(r){
   });
 }
 
-
-/* =========================================================
-   TRANSAÇÕES
-   ========================================================= */
+/* TRANSAÇÕES */
 
 function transacoes(r){
 
@@ -1490,21 +1442,17 @@ function transacoes(r){
 
   lista.innerHTML='';
 
-
   const limpo=t=>
     String(t).normalize('NFD')
       .replace(/[\u0300-\u036f]/g,'')
       .toLowerCase();
 
-
   const termo=limpo(
     $('#busca').value.trim()
   );
 
-
   const achou=(nome,detalhe)=>
     limpo(nome+' '+detalhe).includes(termo);
-
 
   if(filtroAtual==='receita'){
 
@@ -1521,7 +1469,6 @@ function transacoes(r){
         )
       );
 
-
       if(!itens.length){
 
         vazio(
@@ -1529,7 +1476,6 @@ function transacoes(r){
           'Nenhum valor neste grupo.'
         );
       }
-
 
       itens.slice().sort(recentes).forEach(x=>
         linha(
@@ -1541,7 +1487,6 @@ function transacoes(r){
           x.ref
         )
       );
-
 
       caixa(
         '#transacoesLista',
@@ -1555,7 +1500,6 @@ function transacoes(r){
 
     return;
   }
-
 
   const todas=[
     ...r.compras.map(c=>({
@@ -1593,7 +1537,6 @@ function transacoes(r){
 
   ).sort(recentes);
 
-
   if(!todas.length){
 
     vazio(
@@ -1601,7 +1544,6 @@ function transacoes(r){
       'Nenhuma transação encontrada.'
     );
   }
-
 
   todas.forEach(x=>
     linha(
@@ -1614,7 +1556,6 @@ function transacoes(r){
     )
   );
 }
-
 
 function filtrarTransacoes(f){
 
@@ -1632,7 +1573,6 @@ function filtrarTransacoes(f){
   }
 }
 
-
 function verReceitas(){
 
   abrir('transacoes');
@@ -1640,10 +1580,7 @@ function verReceitas(){
   filtrarTransacoes('receita');
 }
 
-
-/* =========================================================
-   CADASTROS
-   ========================================================= */
+/* CADASTROS */
 
 function enviar(formId,funcao,botao,mensagem){
 
@@ -1652,7 +1589,6 @@ function enviar(formId,funcao,botao,mensagem){
   const btn=form.querySelector(
     'button[type=submit]'
   );
-
 
   form.addEventListener('submit',async e=>{
 
@@ -1663,7 +1599,6 @@ function enviar(formId,funcao,botao,mensagem){
 
     aviso('Salvando lançamento...');
 
-
     try{
 
       const dados=Object.fromEntries(
@@ -1672,13 +1607,11 @@ function enviar(formId,funcao,botao,mensagem){
 
       await chamarAPI(funcao,dados);
 
-
       form.reset();
 
       form.querySelectorAll('[type=date]').forEach(x=>{
         x.value=hoje;
       });
-
 
       btn.disabled=false;
       btn.textContent=botao;
@@ -1688,7 +1621,6 @@ function enviar(formId,funcao,botao,mensagem){
       aviso(mensagem);
 
       await carregar();
-
 
     }catch(err){
 
@@ -1701,7 +1633,6 @@ function enviar(formId,funcao,botao,mensagem){
 
   });
 }
-
 
 enviar(
   'formCompra',
@@ -1724,10 +1655,7 @@ enviar(
   'Despesa fixa salva.'
 );
 
-
-/* =========================================================
-   EDITAR E EXCLUIR
-   ========================================================= */
+/* EDITAR E EXCLUIR */
 
 const ROTULOS={
   cartao:{
@@ -1753,10 +1681,8 @@ const ROTULOS={
   }
 };
 
-
 let registro=null;
 let confirmar=false;
-
 
 async function editar(ref,nome){
 
@@ -1783,11 +1709,9 @@ async function editar(ref,nome){
 
     ocupado(false);
 
-
     const box=$('#camposEditar');
 
     box.innerHTML='';
-
 
     Object.entries(ROTULOS[reg.tipo]).forEach(([k,rotulo])=>{
 
@@ -1795,13 +1719,11 @@ async function editar(ref,nome){
         criar('label','',rotulo)
       );
 
-
       const el=box.appendChild(
         criar(
           reg.opcoes[k]?'select':'input'
         )
       );
-
 
       if(reg.opcoes[k]){
 
@@ -1820,7 +1742,6 @@ async function editar(ref,nome){
               :'text';
       }
 
-
       if(k==='valor'){
         el.step='0.01';
       }
@@ -1832,7 +1753,6 @@ async function editar(ref,nome){
 
     });
 
-
     $('#editor').showModal();
 
   }catch(e){
@@ -1841,11 +1761,9 @@ async function editar(ref,nome){
   }
 }
 
-
 const ocupado=v=>
   todos('#formEditar .primarybtn')
     .forEach(b=>b.disabled=v);
-
 
 async function gravar(funcao,extras,mensagem){
 
@@ -1865,13 +1783,11 @@ async function gravar(funcao,extras,mensagem){
       }
     );
 
-
     $('#editor').close();
 
     aviso(mensagem);
 
     await carregar();
-
 
   }catch(e){
 
@@ -1881,7 +1797,6 @@ async function gravar(funcao,extras,mensagem){
       e.message||String(e);
   }
 }
-
 
 $('#formEditar').onsubmit=e=>{
 
@@ -1893,7 +1808,6 @@ $('#formEditar').onsubmit=e=>{
     'Alteração salva.'
   );
 };
-
 
 $('#excluir').onclick=()=>{
 
@@ -1914,7 +1828,6 @@ $('#excluir').onclick=()=>{
   );
 };
 
-
 $('#busca').oninput=()=>{
 
   if(resumoAtual){
@@ -1922,10 +1835,107 @@ $('#busca').oninput=()=>{
   }
 };
 
-
 /* =========================================================
-   INICIAR APLICAÇÃO
+   PWA - INSTALAÇÃO DO APLICATIVO
    ========================================================= */
+
+let eventoInstalacao = null;
+
+const botaoInstalar = $('#instalarApp');
+
+function estaInstalado(){
+
+  return window.matchMedia(
+    '(display-mode: standalone)'
+  ).matches || window.navigator.standalone === true;
+
+}
+
+function atualizarBotaoInstalacao(){
+
+  if(estaInstalado()){
+
+    botaoInstalar.classList.remove('visible');
+
+    return;
+  }
+
+  botaoInstalar.classList.add('visible');
+}
+
+window.addEventListener('beforeinstallprompt',e=>{
+
+  e.preventDefault();
+
+  eventoInstalacao=e;
+
+  atualizarBotaoInstalacao();
+
+});
+
+botaoInstalar.addEventListener('click',async()=>{
+
+  if(eventoInstalacao){
+
+    eventoInstalacao.prompt();
+
+    const resultado =
+      await eventoInstalacao.userChoice;
+
+    if(resultado.outcome==='accepted'){
+
+      botaoInstalar.classList.remove('visible');
+    }
+
+    eventoInstalacao=null;
+
+    return;
+  }
+
+  if(/iphone|ipad|ipod/i.test(navigator.userAgent)){
+
+    alert(
+      'Para instalar no iPhone:\n\n'+
+      '1. Toque em Compartilhar.\n'+
+      '2. Escolha Adicionar à Tela de Início.\n'+
+      '3. Confirme em Adicionar.'
+    );
+
+    return;
+  }
+
+  alert(
+    'Para instalar:\n\n'+
+    'Abra o menu do navegador e escolha '+
+    '"Instalar aplicativo" ou "Adicionar à tela inicial".'
+  );
+
+});
+
+window.addEventListener('appinstalled',()=>{
+
+  botaoInstalar.classList.remove('visible');
+
+  eventoInstalacao=null;
+
+});
+
+if('serviceWorker' in navigator){
+
+  window.addEventListener('load',()=>{
+
+    navigator.serviceWorker.register('./sw.js')
+      .catch(e=>console.error(
+        'Erro ao registrar aplicativo:',e
+      ));
+
+  });
+
+}
+
+atualizarBotaoInstalacao();
+
+/* INICIAR APLICAÇÃO */
 
 carregarListas();
 
