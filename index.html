@@ -514,6 +514,7 @@ dialog h2{margin-top:0}
     <button data-filtro="cartao" type="button" onclick="filtrarTransacoes('cartao')">Cartões</button>
     <button data-filtro="fixo" type="button" onclick="filtrarTransacoes('fixo')">Fixos</button>
     <button data-filtro="receita" type="button" onclick="filtrarTransacoes('receita')">Receitas</button>
+    <button data-filtro="saida" type="button" onclick="filtrarTransacoes('saida')">Saídas</button>
   </div>
 
   <input id="busca" type="search" placeholder="Buscar por nome, categoria ou cartão" aria-label="Buscar" style="margin-bottom:12px">
@@ -1513,6 +1514,27 @@ function transacoes(r){
   const achou=(nome,detalhe)=>
     limpo(nome+' '+detalhe).includes(termo);
 
+  if(filtroAtual==='saida'){
+
+    const saidas=(r.lista||[]).filter(x=>
+      /d[ée]bito|sa[ií]da/i.test(x.categoria||'')&&
+      achou(x.descricao,x.data+' '+x.categoria)
+    ).sort(recentes);
+
+    if(!saidas.length){
+      vazio(lista,'Nenhuma saída - débito neste período.');
+      return;
+    }
+
+    saidas.forEach(x=>
+      linha(lista,x.descricao,x.valor,x.data+' · '+x.categoria,'neg',x.ref)
+    );
+
+    caixa('#transacoesLista','Total de Saídas',somar(saidas),'','neg');
+
+    return;
+  }
+
   if(filtroAtual==='receita'){
 
     grupos(r).forEach(g=>{
@@ -1538,7 +1560,7 @@ function transacoes(r){
           x.descricao,
           x.valor,
           x.data+' · '+x.categoria,
-          'pos',
+          x.valor<0?'neg':'pos',
           x.ref
         )
       );
@@ -1605,7 +1627,7 @@ function transacoes(r){
       x.nome,
       x.valor,
       x.detalhe,
-      x.tipo==='receita'?'pos':'neg',
+      x.tipo==='receita'&&!(x.valor<0)?'pos':'neg',
       x.ref
     )
   );
