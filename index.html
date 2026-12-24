@@ -449,60 +449,7 @@ dialog h2{margin-top:0}
 <section id="pg-resumo" class="page active">
   <div class="eyebrow">Visão Geral do Período</div>
   <h1>Resumo Financeiro</h1>
-
-  <div class="grid">
-    <div class="card primary wide">
-      <div class="label">Saldo Disponível do Período</div>
-      <div class="amount" id="saldo">...</div>
-      <div class="sub">Receitas consideradas menos despesas do período</div>
-    </div>
-
-    <div class="card tema tema-saymon">
-      <div class="label">Saldo Saymon</div>
-      <div class="amount green" id="saldoSaymon">...</div>
-      <div class="sub" id="detalheSaymon">Recebido no mês anterior</div>
-    </div>
-
-    <div class="card tema tema-dep">
-      <div class="label">Saymon + Dependentes</div>
-      <div class="amount green" id="receitasResumo">...</div>
-      <div class="sub">Total recebido no mês anterior</div>
-    </div>
-
-    <div class="card wide">
-      <div class="label">Despesas</div>
-      <div class="amount red" id="despesasResumo">...</div>
-      <div class="sub">Cartões + despesas fixas</div>
-    </div>
-
-    <div class="card">
-      <div class="label">Cartões</div>
-      <div class="amount" id="cartoesResumo">...</div>
-    </div>
-
-    <div class="card">
-      <div class="label">Fixos</div>
-      <div class="amount" id="fixosResumo">...</div>
-    </div>
-  </div>
-
-  <div class="sectionhead">
-    <h2>Valores Recebidos</h2>
-    <button class="linkbtn" type="button" onclick="verReceitas()">Ver Detalhes →</button>
-  </div>
-  <div id="valoresRecebidos"></div>
-
-  <div class="sectionhead">
-    <h2>Despesas por Local</h2>
-    <button class="linkbtn" type="button" onclick="abrir('fixos')">Ver Fixos →</button>
-  </div>
-  <div id="resumoLocais"></div>
-
-  <div class="sectionhead">
-    <h2>Despesas por Cartão</h2>
-    <button class="linkbtn" type="button" onclick="abrir('cartoes')">Ver Detalhes →</button>
-  </div>
-  <div id="despesasCartoes"></div>
+  <div id="resumoNovo"><div class="empty">Carregando...</div></div>
 </section>
 
 <section id="pg-transacoes" class="page">
@@ -1064,6 +1011,10 @@ async function carregar(){
       fixos:Number(resposta.fixos||0)
     };
 
+    await carregarMarcas();
+
+    if(pedido!==ultimoPedido) return;
+
     resumoAtual=r;
 
     renderizar(r);
@@ -1214,45 +1165,15 @@ function renderizar(r){
   const saldo=
     Number(r.receitas||0)-despesas;
 
-  $('#saldo').textContent=real(saldo);
-
-  $('#saldo').className=
-    'amount '+(saldo<0?'red':'green');
-
-  $('#receitasResumo').textContent=real(r.receitas);
-  // Saldo Saymon = o que entrou menos o que saiu
-  const entrou=somar(grupos(r)[0].itens);
-  const saiu=somar(r.lista.filter(x=>!dependente(x)&&ehSaida(x)));
-
-  $('#saldoSaymon').textContent=real(entrou+saiu);
-  $('#detalheSaymon').textContent=
-    'Entrou '+real(entrou)+' · Saiu '+real(Math.abs(saiu));
-  $('#despesasResumo').textContent=real(despesas);
-  $('#cartoesResumo').textContent=real(totalCartoes);
-
-  $('#fixosResumo').textContent=
-    $('#totalFixos').textContent=real(r.fixos);
+  $('#totalFixos').textContent=real(r.fixos);
 
   [
-    '#valoresRecebidos',
-    '#resumoLocais',
-    '#despesasCartoes',
     '#fixosLista',
     '#cartoesLista',
     '#categoriasLista'
   ].forEach(s=>{
     $(s).innerHTML='';
   });
-
-  grupos(r).forEach(g=>
-    caixa(
-      '#valoresRecebidos',
-      g.titulo,
-      somar(g.itens),
-      g.tema,
-      'pos'
-    )
-  );
 
   ['Recanto','Albatroz'].forEach(local=>{
 
@@ -1262,12 +1183,6 @@ function renderizar(r){
 
     $('#total'+local).textContent=real(total);
 
-    linha(
-      '#resumoLocais',
-      local,
-      total,
-      'Despesas Fixas'
-    );
   });
 
   if(!r.contas.length){
@@ -1288,45 +1203,7 @@ function renderizar(r){
     )
   );
 
-  CARTOES.forEach(c=>{
-
-    const doBanco=nomes.filter(
-      n=>c.busca.test(n)&&Number(r.cartoes[n]||0)>0
-    );
-
-    const total=doBanco.reduce(
-      (s,n)=>s+Number(r.cartoes[n]||0),
-      0
-    );
-
-    const paga=
-      doBanco.length>0&&
-      doBanco.every(n=>r.pagos[n]);
-
-    caixa(
-      '#despesasCartoes',
-      c.nome,
-      total,
-      c.tema,
-      'neg',
-      vencimento(c)+(paga?' · ✓ Paga':'')
-    );
-  });
-
-  const falta=nomes
-    .filter(n=>!r.pagos[n])
-    .reduce(
-      (s,n)=>s+Number(r.cartoes[n]||0),
-      0
-    );
-
-  caixa(
-    '#despesasCartoes',
-    'Falta pagar nos cartões',
-    falta,
-    '',
-    'neg'
-  );
+  resumoNovo(r);
 
   if(!nomes.length){
     vazio(
@@ -1500,6 +1377,178 @@ function renderizar(r){
 
     $('#categoriasLista').appendChild(d);
 
+  });
+}
+
+/* NOVA TELA DE RESUMO */
+
+const abertos=new Set();
+
+// Pago (fixos) e Recebido (dependentes) ficam salvos neste aparelho
+const marcas=(()=>{
+  try{ return JSON.parse(localStorage.getItem('meus_gastos_marcas'))||{}; }
+  catch(e){ return {}; }
+})();
+
+function guardarMarcas(){
+  try{ localStorage.setItem('meus_gastos_marcas',JSON.stringify(marcas)); }
+  catch(e){ console.warn('Não foi possível salvar neste aparelho.'); }
+}
+
+// Traz as marcações salvas online (valem em todos os aparelhos)
+async function carregarMarcas(){
+  try{
+    const online=await chamarAPI('getMarcas');
+    Object.keys(marcas).forEach(k=>delete marcas[k]);
+    Object.assign(marcas,online);
+    guardarMarcas();
+  }catch(e){
+    console.warn('Usando as marcações deste aparelho:',e.message);
+  }
+}
+
+async function alternar(chave){
+  const novo=!marcas[chave];
+  let local=false;
+  try{
+    await chamarAPI('salvarMarca',chave,novo);
+  }catch(e){
+    if(e.message!=='Função inválida.'){
+      renderizar(resumoAtual);
+      erro(e);
+      return;
+    }
+    local=true;
+  }
+  marcas[chave]=novo;
+  guardarMarcas();
+  renderizar(resumoAtual);
+  aviso(local?'Salvo somente neste aparelho.':'');
+}
+
+function bloco(titulo,valor,tema,legenda){
+  const d=criar('details','card-accordion'+(tema?' tema '+tema:''));
+  d.open=abertos.has(titulo);
+  d.ontoggle=()=>d.open?abertos.add(titulo):abertos.delete(titulo);
+
+  const s=criar('summary');
+  const info=criar('div','card-info');
+  info.appendChild(criar('strong','',titulo));
+  if(legenda) info.appendChild(criar('small','',legenda));
+  s.append(info,criar('span','money',real(valor)),criar('span','card-arrow','⌄'));
+
+  const corpo=criar('div','card-details');
+  d.append(s,corpo);
+  $('#resumoNovo').appendChild(d);
+  return corpo;
+}
+
+function botaoMarca(texto,feito,acao){
+  const b=criar('button','primarybtn'+(feito?' leve':''),texto);
+  b.type='button';
+  b.style.marginTop='4px';
+  b.onclick=()=>{ b.disabled=true; acao(); };
+  return b;
+}
+
+function resumoNovo(r){
+  const tela=$('#resumoNovo');
+  tela.innerHTML='';
+
+  const periodo=$('#ano').value+'-'+$('#mes').value;
+  const [meus,deps]=[grupos(r)[0].itens,grupos(r)[1].itens];
+  const saidas=r.lista.filter(x=>!dependente(x)&&ehSaida(x));
+
+  const fixos=r.contas.map(c=>{
+    const chave=['fixo',periodo,c.bloco,c.nome,c.valor].join('|');
+    return {...c,chave,pago:!!marcas[chave]};
+  });
+
+  const recebidos=deps.map(x=>{
+    const chave=['dep',periodo,x.descricao,x.valor].join('|');
+    return {...x,chave,ok:!!marcas[chave]};
+  });
+
+  const cartoes=CARTOES.map(c=>{
+    const nomes=Object.keys(r.cartoes)
+      .filter(n=>c.busca.test(n)&&Number(r.cartoes[n]||0)>0);
+    return {
+      ...c,
+      nomes,
+      total:nomes.reduce((t,n)=>t+Number(r.cartoes[n]),0),
+      pago:nomes.length>0&&nomes.every(n=>r.pagos[n])
+    };
+  });
+
+  const entrou=somar(meus);
+  const saiu=somar(saidas);
+  const aReceber=somar(recebidos.filter(x=>!x.ok));
+  const pagos=somar(fixos.filter(x=>x.pago))+
+    cartoes.filter(c=>c.pago).reduce((t,c)=>t+c.total,0);
+  const falta=somar(fixos.filter(x=>!x.pago))+
+    cartoes.filter(c=>!c.pago).reduce((t,c)=>t+c.total,0);
+  const saldo=entrou+saiu+somar(recebidos.filter(x=>x.ok))-pagos;
+  const previsao=saldo+aReceber-falta;
+
+  const topo=criar('div','card primary');
+  topo.style.marginBottom='12px';
+  topo.append(
+    criar('div','label','Saldo em conta agora'),
+    criar('div','amount '+(saldo<0?'red':'green'),real(saldo)),
+    criar('div','sub','Falta pagar '+real(falta)),
+    criar('div','sub','Falta receber dos dependentes '+real(aReceber)),
+    criar('div','label '+(previsao<0?'red':'green'),'Previsão final: '+real(previsao))
+  );
+  tela.appendChild(topo);
+
+  let corpo=bloco('Recebido Saymon',entrou,'tema-saymon','Saldo após saídas: '+real(entrou+saiu));
+  meus.slice().sort(recentes).forEach(x=>
+    linha(corpo,x.descricao,x.valor,'Recebido em '+x.data,'pos',x.ref));
+
+  corpo=bloco('Saídas - Débitos',saiu,'','Saíram do saldo Saymon');
+  saidas.slice().sort(recentes).forEach(x=>
+    linha(corpo,x.descricao,x.valor,'Debitado em '+x.data,'neg',x.ref));
+
+  corpo=bloco('Dependentes',somar(recebidos),'tema-dep','A receber: '+real(aReceber));
+  recebidos.forEach(x=>{
+    linha(corpo,x.descricao,x.valor,'Previsto para '+x.data,'pos',x.ref);
+    corpo.appendChild(botaoMarca(
+      x.ok?'✓ Recebido (desfazer)':'Recebido',x.ok,()=>alternar(x.chave)));
+  });
+
+  corpo=bloco('Despesas Fixas',somar(fixos),'',
+    'Falta pagar: '+real(somar(fixos.filter(x=>!x.pago))));
+  fixos.forEach(c=>{
+    linha(corpo,c.nome,c.valor,c.bloco+' · Vence '+c.venc,'neg',c.ref);
+    corpo.appendChild(botaoMarca(
+      c.pago?'✓ Pago (desfazer)':'Pagar',c.pago,()=>alternar(c.chave)));
+  });
+  const ver=criar('button','linkbtn','Ver Fixos →');
+  ver.type='button';
+  ver.onclick=()=>abrir('fixos');
+  corpo.appendChild(ver);
+
+  cartoes.forEach(c=>{
+    const venc=vencimento(c).replace('Vencimento: ','Vence ');
+    const box=bloco(c.nome,c.total,c.tema,venc+(c.pago?' · ✓ Paga':''));
+
+    r.compras.filter(x=>c.busca.test(x.cartao)).sort(recentes).forEach(x=>
+      linha(box,x.nome,x.valor,'Compra '+x.data+' · '+x.cartao,'neg',x.ref));
+
+    if(!c.nomes.length) return;
+
+    box.appendChild(botaoMarca(
+      c.pago?'✓ Fatura paga (desfazer)':'Pagar fatura',
+      c.pago,
+      async()=>{
+        try{
+          for(const n of c.nomes){
+            await chamarAPI('marcarPaga',
+              Number($('#mes').value),Number($('#ano').value),n,!c.pago);
+          }
+        }catch(e){ erro(e); return; }
+        await carregar();
+      }));
   });
 }
 
