@@ -692,12 +692,48 @@ let filtroAtual = 'todas';
 let ultimoPedido = 0;
 let senhaApp = null;
 
+/* =========================================================
+   SENHA - SALVAR E RECUPERAR NO DISPOSITIVO
+   ========================================================= */
+
+const CHAVE_SENHA = 'meus_gastos_senha';
+
+function limparSenhaSalva(){
+
+  senhaApp = null;
+
+  try{
+    localStorage.removeItem(CHAVE_SENHA);
+  }catch(e){
+    console.warn('Não foi possível limpar a senha salva.');
+  }
+}
+
 /* COMUNICAÇÃO COM GOOGLE APPS SCRIPT */
 
 async function obterSenha(){
 
   if(senhaApp) return senhaApp;
 
+  // Tenta recuperar a senha salva neste dispositivo.
+  try{
+
+    const salva = localStorage.getItem(CHAVE_SENHA);
+
+    if(salva){
+      senhaApp = salva;
+      return senhaApp;
+    }
+
+  }catch(e){
+
+    console.warn(
+      'Não foi possível recuperar a senha salva.'
+    );
+
+  }
+
+  // Se não houver senha salva, solicita ao usuário.
   const digitada = prompt(
     'Digite a senha de acesso ao aplicativo:'
   );
@@ -759,10 +795,14 @@ async function chamarAPI(funcao,...args){
     );
   }
 
+  // Se o servidor rejeitar a senha, apaga a senha salva.
   if(resultado.senhaErrada){
-    senhaApp = null;
+
+    limparSenhaSalva();
+
     throw new Error(
-      'Senha incorreta. Informe novamente a senha.'
+      'Senha incorreta. A senha salva foi apagada. '+
+      'Tente novamente.'
     );
   }
 
@@ -770,6 +810,23 @@ async function chamarAPI(funcao,...args){
     throw new Error(
       resultado.erro || 'Erro ao executar a operação.'
     );
+  }
+
+  // Salva somente depois que o servidor confirmar
+  // que a autenticação foi aceita.
+  try{
+
+    localStorage.setItem(
+      CHAVE_SENHA,
+      senha
+    );
+
+  }catch(e){
+
+    console.warn(
+      'Não foi possível salvar a senha neste dispositivo.'
+    );
+
   }
 
   return resultado.dados;
