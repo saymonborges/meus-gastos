@@ -1139,7 +1139,12 @@ function linha(alvo,nome,valor,detalhe,cor,ref){
     nome+' '+(detalhe||'')
   ).toLowerCase();
 
-  if(id.includes('recanto')){
+  // débitos Pix não recebem a cor do local
+  const pixDebito=/d[ée]bitos?\s*-\s*pix|^debitado em/i.test(detalhe||'');
+
+  if(pixDebito){
+    // fica branco
+  }else if(id.includes('recanto')){
     d.classList.add('local-recanto');
   }else if(id.includes('albatroz')){
     d.classList.add('local-albatroz');
