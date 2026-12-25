@@ -466,6 +466,8 @@ label.baixa{margin:0}
 .colunas button.atual{background:#a9cbb0}
 .meses{display:flex;gap:8px;font-size:12px;text-align:center;color:var(--muted)}
 .meses span{flex:1}
+.selo{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;margin-right:7px;vertical-align:middle;overflow:hidden;font-size:10px;font-weight:800;font-style:normal;flex:0 0 24px}
+.selo img{width:100%;height:100%;object-fit:cover}
 </style>
 </head>
 
@@ -537,6 +539,11 @@ label.baixa{margin:0}
     <button data-cat="cartao" type="button" onclick="filtrarCategorias('cartao')">Cartões</button>
     <button data-cat="fixo" type="button" onclick="filtrarCategorias('fixo')">Fixos</button>
   </div>
+  <div class="tabs">
+    <button class="active" data-base="despesa" type="button" onclick="basePct('despesa')">% das despesas</button>
+    <button data-base="receita" type="button" onclick="basePct('receita')">% da receita</button>
+  </div>
+  <div id="infoReceita" class="sub" style="margin:-6px 2px 12px" hidden></div>
   <select id="catCartao" aria-label="Cartão" hidden onchange="categorias(resumoAtual)"></select>
 
   <div style="height:14px"></div>
@@ -1176,6 +1183,28 @@ function caixa(alvo,titulo,valor,tema,cor,legenda){
   $(alvo).appendChild(card);
 }
 
+// logo do banco: usa a imagem do repositório; sem ela, mostra as iniciais
+const SELOS={
+  'C6':['logo-c6.png','C6','#222','#fff'],
+  'Mercado Pago':['logo-mp.png','MP','#ffe34d','#173a7a'],
+  'Bradesco':['logo-bradesco.png','BR','#c4123f','#fff']
+};
+
+function porSelo(el,texto){
+  const banco=CARTOES.find(c=>c.busca.test(texto));
+  if(!banco) return;
+  const [arquivo,sigla,fundo,cor]=SELOS[banco.nome];
+  const s=criar('i','selo');
+  s.style.background=fundo;
+  s.style.color=cor;
+  const img=document.createElement('img');
+  img.alt=banco.nome;
+  img.onerror=()=>s.textContent=sigla;
+  img.src='./'+arquivo;
+  s.appendChild(img);
+  el.prepend(s);
+}
+
 function linha(alvo,nome,valor,detalhe,cor,ref){
 
   const d=criar('div','rowitem');
@@ -1202,6 +1231,8 @@ function linha(alvo,nome,valor,detalhe,cor,ref){
       criar('small','',detalhe)
     );
   }
+
+  porSelo(a,nome+' '+(detalhe||''));
 
   d.append(
     a,
@@ -1328,6 +1359,7 @@ function renderizar(r){
     const info=criar('div','card-info');
 
     info.appendChild(criar('strong','',n));
+    porSelo(info.firstChild,n);
 
     info.appendChild(
       criar(
@@ -1429,6 +1461,14 @@ function variacao(atual,antes){
   };
 }
 
+let base='despesa';
+
+function basePct(b){
+  base=b;
+  todos('[data-base]').forEach(x=>x.classList.toggle('active',x.dataset.base===b));
+  if(resumoAtual) categorias(resumoAtual);
+}
+
 function filtrarCategorias(f){
   filtroCat=f;
   todos('[data-cat]').forEach(x=>x.classList.toggle('active',x.dataset.cat===f));
@@ -1458,6 +1498,14 @@ function categorias(r){
   comp.textContent=vt?vt.texto:'Sem comparação com o mês anterior.';
   comp.className='sub '+(vt?vt.cor:'');
 
+  // todas as receitas que pagam este mês (suas e dos dependentes), sem as saídas
+  const receita=somar((r.lista||[]).filter(x=>!ehSaida(x)));
+  const info=$('#infoReceita');
+  info.hidden=base!=='receita';
+  info.textContent=receita>0
+    ?'Receita lançada até agora: '+real(receita)+' · '+(total/receita*100).toFixed(0)+'% comprometida'
+    :'Sem receita lançada para este mês.';
+
   const lista=$('#categoriasLista');
   lista.innerHTML='';
 
@@ -1478,7 +1526,8 @@ function categorias(r){
     const tx=criar('span','tx',nome);
     tx.appendChild(criar('small','',real(valor)));
     if(antes!==undefined) tx.appendChild(criar('small','',variacao(valor,antes).texto));
-    const p=criar('b','',pct.toFixed(0)+'%');
+    const sobre=base==='receita'?receita:total;
+    const p=criar('b','',sobre>0?(valor/sobre*100).toFixed(0)+'%':'—');
     p.style.fontSize=Math.round(22+Math.min(pct,30)*.6)+'px';
     b.append(criar('span','ic',icone),tx,p);
     b.onclick=acao;
@@ -1677,6 +1726,7 @@ function bloco(titulo,valor,tema,legenda){
   const s=criar('summary');
   const info=criar('div','card-info');
   info.appendChild(criar('strong','',titulo));
+  porSelo(info.firstChild,titulo);
   if(legenda) info.appendChild(criar('small','',legenda));
   s.append(info,criar('span','money',real(valor)),criar('span','card-arrow','⌄'));
 
