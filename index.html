@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
@@ -1049,6 +1048,7 @@ async function carregar(){
     };
 
     await carregarMarcas();
+    await migrarMarcas(r,$('#ano').value+'-'+$('#mes').value);
 
     if(pedido!==ultimoPedido) return;
 
@@ -1400,7 +1400,7 @@ function renderizar(r){
 
 const abertos=new Set();
 
-// Pago (fixos) e Recebido (dependentes) ficam salvos neste aparelho
+// marcas antigas de Pago/Recebido (migradas para a planilha)
 const marcas=(()=>{
   try{ return JSON.parse(localStorage.getItem('meus_gastos_marcas'))||{}; }
   catch(e){ return {}; }
@@ -1423,23 +1423,51 @@ async function carregarMarcas(){
   }
 }
 
-async function alternar(chave){
-  const novo=!marcas[chave];
-  let local=false;
-  try{
-    await chamarAPI('salvarMarca',chave,novo);
-  }catch(e){
-    if(e.message!=='Função inválida.'){
-      renderizar(resumoAtual);
-      erro(e);
-      return;
-    }
-    local=true;
-  }
-  marcas[chave]=novo;
+// Baixas de fixos e dependentes: gravadas na planilha junto com as
+// das faturas, pela função marcarPaga que o Apps Script já tem.
+const estaMarcado=(r,chave)=>!!(r.pagos[chave]||marcas[chave]);
+
+async function gravarBaixa(chave,marcado){
+  const [ano,mes]=chave.split('|')[1].split('-').map(Number);
+  await chamarAPI('marcarPaga',mes,ano,chave,marcado);
+}
+
+// apaga a marca antiga (aparelho e, se existir, o armazenamento antigo)
+async function limparAntiga(chave){
+  if(!marcas[chave]) return;
+  delete marcas[chave];
   guardarMarcas();
+  try{ await chamarAPI('salvarMarca',chave,false); }
+  catch(e){ console.warn(e.message); }
+}
+
+// envia uma única vez para a planilha o que estava marcado só no app
+async function migrarMarcas(r,periodo){
+  const antigas=Object.keys(marcas)
+    .filter(k=>marcas[k]&&k.split('|')[1]===periodo);
+  for(const k of antigas){
+    try{
+      await gravarBaixa(k,true);
+      r.pagos[k]=true;
+      await limparAntiga(k);
+    }catch(e){ console.warn('Baixa não enviada:',e.message); }
+  }
+}
+
+async function alternar(chave){
+  const r=resumoAtual;
+  const novo=!estaMarcado(r,chave);
+  aviso('Salvando...');
+  try{
+    await gravarBaixa(chave,novo);
+    await limparAntiga(chave);
+    if(novo) r.pagos[chave]=true;
+    else delete r.pagos[chave];
+    aviso('');
+  }catch(e){
+    erro(e);
+  }
   renderizar(resumoAtual);
-  aviso(local?'Salvo somente neste aparelho.':'');
 }
 
 function bloco(titulo,valor,tema,legenda){
@@ -1513,12 +1541,12 @@ function resumoNovo(r){
 
   const fixos=r.contas.map(c=>{
     const chave=['fixo',periodo,c.bloco,c.nome,c.valor].join('|');
-    return {...c,chave,pago:!!marcas[chave]};
+    return {...c,chave,pago:estaMarcado(r,chave)};
   });
 
   const recebidos=deps.map(x=>{
     const chave=['dep',periodo,x.descricao,x.valor].join('|');
-    return {...x,chave,ok:!!marcas[chave]};
+    return {...x,chave,ok:estaMarcado(r,chave)};
   });
 
   const cartoes=CARTOES.map(c=>{
