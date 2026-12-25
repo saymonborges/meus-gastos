@@ -516,6 +516,15 @@ label.baixa{margin:0}
     <div class="amount" id="totalCategorias"></div>
   </div>
 
+  <div id="compTotal" class="sub" style="margin:8px 2px 0"></div>
+
+  <div class="tabs" style="margin-top:16px">
+    <button class="active" data-cat="tudo" type="button" onclick="filtrarCategorias('tudo')">Tudo</button>
+    <button data-cat="cartao" type="button" onclick="filtrarCategorias('cartao')">Cartões</button>
+    <button data-cat="fixo" type="button" onclick="filtrarCategorias('fixo')">Fixos</button>
+  </div>
+  <select id="catCartao" aria-label="Cartão" hidden onchange="categorias(resumoAtual)"></select>
+
   <h2>Distribuição por Categoria</h2>
   <div id="categoriasLista"></div>
 </section>
@@ -1052,14 +1061,31 @@ async function carregar(){
 
     if(pedido!==ultimoPedido) return;
 
+    anterior=null;
     resumoAtual=r;
 
     renderizar(r);
 
     aviso('');
 
+    carregarAnterior(pedido);
+
   }catch(e){
     if(pedido===ultimoPedido) erro(e);
+  }
+}
+
+// busca o mês anterior sem travar a tela
+async function carregarAnterior(pedido){
+  const d=new Date(Number($('#ano').value),Number($('#mes').value)-1,1);
+  if(d.getFullYear()<2026) return;
+  try{
+    const a=await chamarAPI('getResumo',d.getMonth(),d.getFullYear());
+    if(pedido!==ultimoPedido||!a) return;
+    anterior={...a,compras:a.compras||[],contas:a.contas||[],categorias:a.categorias||{}};
+    categorias(resumoAtual);
+  }catch(e){
+    console.warn('Comparação indisponível:',e.message);
   }
 }
 
@@ -1349,55 +1375,114 @@ function renderizar(r){
 
   transacoes(r);
 
-  const cats=Object.entries(r.categorias||{})
-    .filter(x=>Number(x[1])!==0)
-    .sort((a,b)=>Number(b[1])-Number(a[1]));
+  categorias(r);
+}
 
-  const total=cats.reduce(
-    (s,x)=>s+Number(x[1]),
-    0
-  );
+/* CATEGORIAS: filtros, comparação e detalhes */
+
+let filtroCat='tudo';
+let anterior=null;
+const catAbertas=new Set();
+
+function totaisCategoria(r,filtro,cartao){
+  const cards={};
+  r.compras.forEach(c=>{
+    if(cartao && c.cartao!==cartao) return;
+    cards[c.categoria]=(cards[c.categoria]||0)+Number(c.valor||0);
+  });
+  if(filtro==='cartao') return cards;
+  const t={};
+  Object.entries(r.categorias||{}).forEach(([k,v])=>{
+    t[k]=Number(v)-(filtro==='fixo'?(cards[k]||0):0);
+  });
+  return t;
+}
+
+function variacao(atual,antes){
+  const dif=Math.round((atual-antes)*100)/100;
+  if(!dif) return {texto:'= igual ao mês anterior',cor:''};
+  const pct=antes>0?' ('+(dif>0?'+':'-')+Math.abs(dif/antes*100).toFixed(0)+'%)':' (sem valor antes)';
+  return {
+    texto:(dif>0?'▲ ':'▼ ')+real(Math.abs(dif))+pct+' x mês anterior',
+    cor:dif>0?'neg':'pos'
+  };
+}
+
+function filtrarCategorias(f){
+  filtroCat=f;
+  todos('[data-cat]').forEach(x=>x.classList.toggle('active',x.dataset.cat===f));
+  if(resumoAtual) categorias(resumoAtual);
+}
+
+function categorias(r){
+  if(!r) return;
+  const sel=$('#catCartao');
+  const escolhido=sel.value;
+  sel.innerHTML='';
+  sel.add(new Option('Todos os cartões',''));
+  Object.keys(r.cartoes).sort().forEach(n=>sel.add(new Option(n,n)));
+  sel.value=r.cartoes[escolhido]!==undefined?escolhido:'';
+  sel.hidden=filtroCat!=='cartao';
+  sel.style.marginBottom='8px';
+  const cartao=filtroCat==='cartao'?sel.value:'';
+
+  const agoraT=totaisCategoria(r,filtroCat,cartao);
+  const antesT=anterior?totaisCategoria(anterior,filtroCat,cartao):null;
+  const soma=o=>Object.values(o).reduce((t,v)=>t+v,0);
+  const total=soma(agoraT);
 
   $('#totalCategorias').textContent=real(total);
+  const comp=$('#compTotal');
+  const vt=antesT?variacao(total,soma(antesT)):null;
+  comp.textContent=vt?vt.texto:'Sem comparação com o mês anterior.';
+  comp.className='sub '+(vt?vt.cor:'');
 
-  if(!cats.length){
-    vazio(
-      '#categoriasLista',
-      'Nenhuma despesa categorizada.'
-    );
-  }
+  const lista=$('#categoriasLista');
+  lista.innerHTML='';
 
-  cats.forEach(([nome,valor])=>{
+  const nomes=[...new Set([...Object.keys(agoraT),...Object.keys(antesT||{})])]
+    .filter(k=>Math.abs(agoraT[k]||0)>0.004||Math.abs((antesT||{})[k]||0)>0.004)
+    .sort((a,b)=>(agoraT[b]||0)-(agoraT[a]||0));
 
-    const pct=total>0?Number(valor)/total*100:0;
+  if(!nomes.length) vazio(lista,'Nenhuma despesa categorizada.');
 
-    const d=criar('div','category');
+  nomes.forEach(nome=>{
+    const valor=agoraT[nome]||0;
+    const pct=total>0?valor/total*100:0;
+    const d=criar('details','category');
+    d.open=catAbertas.has(nome);
+    d.ontoggle=()=>d.open?catAbertas.add(nome):catAbertas.delete(nome);
+
+    const s=criar('summary');
+    s.style.cssText='list-style:none;cursor:pointer';
     const top=criar('div','categorytop');
-
-    top.append(
-      criar('span','',nome),
-      criar('span','money',real(valor))
-    );
-
+    top.append(criar('span','',nome+' ⌄'),criar('span','money',real(valor)));
     const barra=criar('div','progress');
+    barra.appendChild(criar('i')).style.width=Math.max(0,Math.min(100,pct))+'%';
+    s.append(top,barra,criar('div','sub',pct.toFixed(1).replace('.',',')+'% das despesas'));
+    if(antesT){
+      const v=variacao(valor,antesT[nome]||0);
+      s.appendChild(criar('div','sub '+v.cor,v.texto));
+    }
+    d.appendChild(s);
 
-    barra.appendChild(
-      criar('i')
-    ).style.width=Math.max(0,Math.min(100,pct))+'%';
+    const itens=[];
+    if(filtroCat!=='fixo'){
+      r.compras.filter(c=>c.categoria===nome&&(!cartao||c.cartao===cartao))
+        .sort(recentes)
+        .forEach(c=>itens.push([c.nome,c.valor,c.data+' · '+c.cartao,c.ref]));
+    }
+    if(filtroCat!=='cartao'){
+      r.contas.filter(c=>c.bloco===nome||c.nome===nome)
+        .forEach(c=>itens.push([c.nome,c.valor,c.bloco+' · Vence '+c.venc,c.ref]));
+    }
+    itens.forEach(x=>linha(d,x[0],x[1],x[2],'neg',x[3]));
 
-    d.append(
-      top,
-      barra,
-      criar(
-        'div',
-        'sub',
-        pct.toFixed(1).replace('.',',')+
-        '% das despesas'
-      )
-    );
-
-    $('#categoriasLista').appendChild(d);
-
+    const resto=valor-itens.reduce((t,x)=>t+Number(x[1]||0),0);
+    if(Math.abs(resto)>0.009){
+      linha(d,'Outros valores desta categoria',resto,'Sem lançamento detalhado','neg');
+    }
+    lista.appendChild(d);
   });
 }
 
