@@ -1075,11 +1075,12 @@ async function carregar(){
 
   try{
 
-    const resposta=await chamarAPI(
-      'getResumo',
-      Number($('#mes').value),
-      Number($('#ano').value)
-    );
+    const m=Number($('#mes').value), a=Number($('#ano').value);
+    // o resumo seguinte traz o que foi lançado dentro do mês escolhido
+    const [resposta,seguinte]=await Promise.all([
+      chamarAPI('getResumo',m,a),
+      chamarAPI('getResumo',m+1,a)
+    ]);
 
     if(pedido!==ultimoPedido) return;
 
@@ -1098,6 +1099,11 @@ async function carregar(){
       receitas:Number(resposta.receitas||0),
       fixos:Number(resposta.fixos||0)
     };
+
+    // aluguel e repasse ao Leandro valem no próprio mês, não no seguinte
+    r.lista=r.lista.filter(x=>!noProprioMes(x))
+      .concat(((seguinte&&seguinte.lista)||[]).filter(noProprioMes));
+    r.receitas=somar(r.lista);
 
     await carregarMarcas();
     await migrarMarcas(r,$('#ano').value+'-'+$('#mes').value);
@@ -1144,6 +1150,10 @@ const recentes=(a,b)=>
 const dependente=x=>
   /cr[ée]dito\s+(pai|andre)/i.test(x.categoria||'')||
   /fatura\s+(pai|andre)/i.test(x.descricao||'');
+
+const noProprioMes=x=>ehSaida(x)
+  ?/leandro/i.test(x.descricao||'')
+  :/aluguel/i.test((x.descricao||'')+' '+(x.categoria||''));
 
 const ehSaida=x=>
   /d[ée]bito|sa[ií]da/i.test(x.categoria||'');
@@ -1885,6 +1895,8 @@ function resumoNovo(r){
   saidas.slice().sort(recentes).forEach(x=>
     linha(corpo,x.descricao,x.valor,'Debitado em '+x.data,'neg',x.ref));
 
+  blocoAluguel(r,saidas);
+
   corpo=bloco('Dependentes',somar(recebidos),'tema-dep','A receber: '+real(aReceber));
   recebidos.forEach(x=>{
     linha(corpo,x.descricao,x.valor,(x.ok?'✓ Recebido · ':'Previsto para ')+x.data,x.ok?'pos':'neg',x.ref);
@@ -1933,6 +1945,63 @@ function resumoNovo(r){
       await carregar();
     });
   });
+}
+
+/* ALUGUEL ALBATROZ: paga os fixos do Albatroz; a sobra vai para o Leandro */
+
+function blocoAluguel(r,saidas){
+  const aluguel=somar((r.lista||[]).filter(x=>
+    !ehSaida(x)&&/aluguel/i.test(x.descricao+' '+x.categoria)));
+  const contas=r.contas.filter(c=>c.bloco==='Albatroz');
+  const fixos=somar(contas);
+  const enviados=saidas.filter(x=>/leandro/i.test(x.descricao));
+  const enviado=Math.abs(somar(enviados));
+  const saldo=Math.round((aluguel-fixos-enviado)*100)/100;
+
+  const corpo=bloco('Aluguel Albatroz',saldo,'tema-albatroz',
+    !aluguel?'Aluguel ainda não lançado'
+    :saldo>0?'A repassar para Leandro'
+    :saldo<0?'Aluguel não cobre: faltam '+real(-saldo)
+    :'Repasse em dia');
+
+  const conta=criar('div','contabil');
+  [['Aluguel recebido',aluguel,''],
+   ['(−) Fixos Albatroz ('+contas.length+')',fixos,''],
+   ['(−) Pix já enviado ao Leandro',enviado,'soma'],
+   ['Saldo para Leandro',saldo,'destaque total']].forEach(([t,v,k])=>{
+    const d=criar('div','lanc '+k);
+    d.append(criar('span','',t),criar('b','',real(v)));
+    conta.appendChild(d);
+  });
+  corpo.appendChild(conta);
+
+  contas.forEach(c=>linha(corpo,c.nome,c.valor,'Vence '+c.venc,'neg',c.ref));
+
+  if(aluguel&&saldo>0){
+    const b=criar('button','primarybtn','Lançar Pix para Leandro');
+    b.type='button';
+    b.onclick=()=>pixLeandro(saldo);
+    corpo.appendChild(b);
+  }
+}
+
+// abre a saída preenchida; só grava ao tocar em Salvar
+function pixLeandro(valor){
+  if(!confirm('Todos os boletos do Albatroz deste mês já foram lançados?')) return;
+
+  // o repasse fica datado dentro do mês selecionado
+  const ano=Number($('#ano').value), mes=Number($('#mes').value);
+  const ini=new Date(Date.UTC(ano,mes,1)).toISOString().slice(0,10);
+  const fim=new Date(Date.UTC(ano,mes+1,0)).toISOString().slice(0,10);
+
+  abrir('form');
+  tipoForm('saida');
+  const form=$('#formReceita');
+  const campo=n=>form.querySelector('[name='+n+']');
+  campo('data').value=hoje<ini?ini:hoje>fim?fim:hoje;
+  campo('descricao').value='Pix Leandro Albatroz';
+  campo('valor').value=centavos.format(valor);
+  aviso('Confira a data e o valor e toque em Salvar Saída.');
 }
 
 /* TRANSAÇÕES */
