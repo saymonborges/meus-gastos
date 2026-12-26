@@ -1151,9 +1151,10 @@ const dependente=x=>
   /cr[ée]dito\s+(pai|andre)/i.test(x.categoria||'')||
   /fatura\s+(pai|andre)/i.test(x.descricao||'');
 
-const noProprioMes=x=>ehSaida(x)
+// a regra do aluguel começa em janeiro/2027; antes disso nada muda
+const noProprioMes=x=>ordem(x.data)>=20270101&&(ehSaida(x)
   ?/leandro/i.test(x.descricao||'')
-  :/aluguel/i.test((x.descricao||'')+' '+(x.categoria||''));
+  :/aluguel/i.test((x.descricao||'')+' '+(x.categoria||'')));
 
 const ehSaida=x=>
   /d[ée]bito|sa[ií]da/i.test(x.categoria||'');
@@ -1813,13 +1814,19 @@ function resumoNovo(r){
   tela.innerHTML='';
 
   const periodo=$('#ano').value+'-'+$('#mes').value;
-  const [meus,deps]=[grupos(r)[0].itens,grupos(r)[1].itens];
-  const saidas=r.lista.filter(x=>!dependente(x)&&ehSaida(x));
+  // o caixa do Albatroz (aluguel, boletos e repasse) fica fora do seu orçamento
+  const separa=Number($('#ano').value)>=2027;
+  const meus=grupos(r)[0].itens.filter(x=>!noProprioMes(x));
+  const deps=grupos(r)[1].itens;
+  const saidas=r.lista.filter(x=>!dependente(x)&&ehSaida(x)&&!noProprioMes(x));
 
-  const fixos=r.contas.map(c=>{
+  const todosFixos=r.contas.map(c=>{
     const chave=['fixo',periodo,c.bloco,c.nome,c.valor].join('|');
     return {...c,chave,pago:estaMarcado(r,chave)};
   });
+
+  const albatroz=todosFixos.filter(c=>separa&&c.bloco==='Albatroz');
+  const fixos=todosFixos.filter(c=>!albatroz.includes(c));
 
   const recebidos=deps.map(x=>{
     const chave=['dep',periodo,x.descricao,x.valor].join('|');
@@ -1868,7 +1875,7 @@ function resumoNovo(r){
   tela.appendChild(topo);
 
   const abertos=[
-    ...fixos.filter(c=>!c.pago).map(c=>({nome:c.nome,data:c.venc,valor:Number(c.valor)})),
+    ...todosFixos.filter(c=>!c.pago).map(c=>({nome:c.nome,data:c.venc,valor:Number(c.valor)})),
     ...cartoes.filter(c=>!c.pago&&c.nomes.length)
       .map(c=>({nome:'Fatura '+c.nome,data:vencimento(c),valor:c.total}))
   ].map(x=>({...x,d:diasAte(x.data)}))
@@ -1895,7 +1902,7 @@ function resumoNovo(r){
   saidas.slice().sort(recentes).forEach(x=>
     linha(corpo,x.descricao,x.valor,'Debitado em '+x.data,'neg',x.ref));
 
-  blocoAluguel(r,saidas);
+  blocoAluguel(r,albatroz);
 
   corpo=bloco('Dependentes',somar(recebidos),'tema-dep','A receber: '+real(aReceber));
   recebidos.forEach(x=>{
@@ -1949,17 +1956,18 @@ function resumoNovo(r){
 
 /* ALUGUEL ALBATROZ: paga os fixos do Albatroz; a sobra vai para o Leandro */
 
-function blocoAluguel(r,saidas){
+function blocoAluguel(r,contas){
+  if(Number($('#ano').value)<2027) return;
+
   const aluguel=somar((r.lista||[]).filter(x=>
-    !ehSaida(x)&&/aluguel/i.test(x.descricao+' '+x.categoria)));
-  const contas=r.contas.filter(c=>c.bloco==='Albatroz');
+    !ehSaida(x)&&noProprioMes(x)));
   const fixos=somar(contas);
-  const enviados=saidas.filter(x=>/leandro/i.test(x.descricao));
+  const enviados=(r.lista||[]).filter(x=>ehSaida(x)&&noProprioMes(x));
   const enviado=Math.abs(somar(enviados));
   const saldo=Math.round((aluguel-fixos-enviado)*100)/100;
 
   const corpo=bloco('Aluguel Albatroz',saldo,'tema-albatroz',
-    !aluguel?'Aluguel ainda não lançado'
+    !aluguel?'Aluguel previsto para o dia 10'
     :saldo>0?'A repassar para Leandro'
     :saldo<0?'Aluguel não cobre: faltam '+real(-saldo)
     :'Repasse em dia');
@@ -1975,7 +1983,11 @@ function blocoAluguel(r,saidas){
   });
   corpo.appendChild(conta);
 
-  contas.forEach(c=>linha(corpo,c.nome,c.valor,'Vence '+c.venc,'neg',c.ref));
+  contas.forEach(c=>{
+    linha(corpo,c.nome,c.valor,(c.pago?'✓ Pago · venc. ':'Vence ')+c.venc,c.pago?'pos':'neg',c.ref);
+    caixaMarca(corpo.lastElementChild,c.pago,c.nome,()=>alternar(c.chave));
+  });
+  enviados.forEach(x=>linha(corpo,x.descricao,x.valor,'Enviado em '+x.data,'neg',x.ref));
 
   if(aluguel&&saldo>0){
     const b=criar('button','primarybtn','Lançar Pix para Leandro');
