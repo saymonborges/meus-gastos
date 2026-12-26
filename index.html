@@ -473,6 +473,10 @@ label.baixa{margin:0}
 #formEditar button[type=submit]{margin-top:20px;background:#2f6b4f;border-color:#2f6b4f;color:#fff}
 #formEditar .primarybtn.perigo{color:#a8403b;border-color:#e6c4c2}
 #formEditar #cancelarEdicao{border:0;background:transparent;color:var(--muted);border-top:1px solid var(--line);border-radius:0;margin-top:14px}
+/* resultado final: faixa em destaque */
+.contabil .lanc.resultado{align-items:center;margin-top:10px;padding:12px 14px;border-radius:11px;background:#d9efe0;border:1px solid #b5ddc2;color:#176b43;font-size:16px;font-weight:800}
+.contabil .lanc.resultado b{font-size:21px;font-weight:850}
+.contabil .lanc.resultado.negativo{background:#fdecea;border-color:#f2c4c1;color:#8f2a23}
 </style>
 </head>
 
@@ -1871,7 +1875,7 @@ function resumoNovo(r){
   previsto.classList.remove('soma');
   conta('Faturas de cartão',faltaCartoes,'sub');
   conta('Despesas fixas',somar(fixos.filter(x=>!x.pago)),'sub soma');
-  conta(previsao<0?'Falta dinheiro':'Sobra prevista',Math.abs(previsao),'',previsao<0?'red':'green');
+  conta(previsao<0?'Falta dinheiro':'Sobra prevista',Math.abs(previsao),'resultado'+(previsao<0?' negativo':''),previsao<0?'red':'green');
   tela.appendChild(topo);
 
   const abertos=[
