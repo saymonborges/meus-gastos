@@ -479,80 +479,37 @@ label.baixa{margin:0}
 .contabil .lanc.resultado.negativo{background:#fdecea;border-color:#f2c4c1;color:#8f2a23}
 /* Albatroz: só o nome em azul, sem fundo nem faixa */
 .rowitem.local-albatroz{background:#fff;border-left:0}
-
-/* PAINEL RESUMO - layout compacto conforme referência */
-.top-resumo{padding:12px 16px;background:var(--bg);box-shadow:none;border-radius:0}
-.top-resumo .months{margin:0;align-items:center;gap:10px}
-.top-resumo .seta{height:54px;flex:0 0 54px;border:1px solid #dce9df}
-.mes-titulo{flex:1;text-align:center;font-size:20px;font-weight:850;white-space:nowrap}
-.mes-titulo select{display:inline-block;flex:0 1 auto;width:auto;min-height:44px;padding:4px 0;border:0;background:transparent;font-weight:850;font-size:20px;text-align:center}
-.mes-titulo select:first-child{max-width:145px}
-.mes-titulo select:last-child{max-width:82px}
-.top-resumo .iconbtn{flex:0 0 54px;width:54px;height:54px}
-#pg-resumo{padding-top:8px}
-#pg-resumo .card{box-shadow:none;border:1px solid #dce3de;border-radius:17px;margin-bottom:12px;padding:16px}
-.painel-falta .label{font-size:14px;color:#29352e;margin-bottom:8px}
-.painel-falta .amount{font-size:36px;font-weight:900;color:#a63832}
-.painel-falta .progress{height:11px;margin-top:10px}
-.painel-falta .sub{font-size:14px;color:#343c37}
-.painel-saldo{padding:14px!important}
-.saldo-verde{background:#d9eee0;border:1px solid #b9ddc6;border-radius:13px;padding:14px}
-.saldo-verde .label{color:#176b43;font-size:15px;margin-bottom:5px}
-.saldo-verde .amount{font-size:38px;color:#176b43;font-weight:900}
-.saldo-linha{display:flex;justify-content:space-between;gap:12px;padding:8px 0;font-size:14px}
-.saldo-linha b{white-space:nowrap;font-variant-numeric:tabular-nums}
-.saldo-linha.alerta{color:#933b35;font-weight:800;border-bottom:3px double #aeb8b1;margin-top:6px}
-.secao-lanc{background:#fff;border:1px solid #dce3de;border-radius:17px;margin-bottom:12px;overflow:hidden}
-.secao-lanc summary{list-style:none;cursor:pointer;padding:18px 15px;display:flex;align-items:center;gap:10px}
-.secao-lanc summary::-webkit-details-marker{display:none}
-.secao-lanc .secao-titulo{font-weight:850;flex:1;min-width:0}
-.secao-lanc .secao-sub{display:block;color:#778078;font-weight:400;font-size:14px;margin-top:3px}
-.secao-lanc .secao-total{font-weight:850;white-space:nowrap;font-variant-numeric:tabular-nums}
-.secao-lanc .secao-corpo{padding:0 15px 14px}
-.tabela-lanc{width:100%;border-collapse:collapse;font-size:14px}
-.tabela-lanc th{color:#68736c;text-align:left;font-weight:750;padding:8px 0;border-bottom:1px solid #dce3de}
-.tabela-lanc th:last-child,.tabela-lanc td:last-child{text-align:right;white-space:nowrap}
-.tabela-lanc td{padding:11px 0;border-bottom:1px solid #e8ede9}
-.tabela-lanc td:nth-child(2){padding-left:8px}
-.tabela-total td{font-weight:850;border-bottom:3px double #aeb8b1;padding-top:13px}
-.btn-contorno{width:100%;min-height:52px;border:1.5px solid #467761;background:#fff;color:#356b55;border-radius:12px;font-weight:800;margin-top:10px}
-.btn-pagar{border:1.5px solid #467761;background:#fff;color:#356b55;border-radius:11px;min-width:96px;min-height:50px;padding:0 13px;font-weight:800}
-.lista-pagar{padding:0 15px 12px}
-.item-pagar{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid #e5ebe6}
-.item-pagar:last-child{border-bottom:0}
-.item-pagar .ident{flex:1;min-width:0;font-weight:800;font-size:14px}
-.item-pagar .ident small{font-weight:400}
-.item-pagar .valor{font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
-.item-pagar .selo{margin:0}
-.card-dependentes{background:#f1ebf9;border-color:#d9cbed}
-.card-dependentes summary{color:#5b378f}
-.card-albatroz{background:#edf1fa;border-color:#cbd5ee}
-.card-albatroz .secao-titulo{color:#365b9e}
-.card-albatroz .secao-corpo{padding-top:0}
-.card-albatroz .btn-pix{width:100%;background:#315b9c;color:#fff;border:0;border-radius:12px;min-height:54px;font-weight:850;margin-top:12px}
-.badge-pago{color:#28764d;font-size:12px;font-weight:800}
-@media(max-width:390px){
- .mes-titulo select{font-size:17px}
- .top-resumo .months{gap:6px}
- .top-resumo .seta,.top-resumo .iconbtn{flex-basis:44px;width:44px;height:48px}
- .painel-falta .amount{font-size:31px}
- .saldo-verde .amount{font-size:33px}
- .item-pagar{gap:7px}
- .btn-pagar{min-width:82px;padding:0 8px}
-}
-
+.saldo-box{background:#d9efe0;border:1px solid #b5ddc2;border-radius:12px;padding:12px 14px;color:#155c3a;margin-bottom:8px}
+.saldo-box span{display:block;font-weight:800}
+.saldo-box b{display:block;font-size:34px;font-weight:850;white-space:normal;text-align:left}
+.saldo-box.negativo{background:#fdecea;border-color:#f2c4c1;color:#8f2a23}
+.razao-lin{display:grid;grid-template-columns:66px minmax(0,1fr) auto;gap:8px;padding:9px 6px;font-size:13px;border-bottom:1px solid var(--line);background:#fff}
+.razao-lin span:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.razao-lin.cab{font-weight:800;color:var(--muted)}
+.razao-lin.tot{font-weight:800;border-bottom:3px double var(--muted)}
+button.pagar{flex:0 0 auto;min-width:78px;min-height:44px;border-radius:9px;border:1px solid #2f6b4f;background:#fff;color:#2f6b4f;font-size:13px;font-weight:700}
+button.pagar.feito{background:#2f6b4f;color:#fff}
+.card-accordion.tema-dep.completo{background:#d9efe0;--cor:#2f6b4f}
 </style>
 </head>
 
 <body>
 <div class="app">
 
-<header class="top top-resumo">
+<header class="top">
+  <div class="topline">
+    <div class="brand">◈ <span>MEUS</span> GASTOS</div>
+    <div class="acoes">
+      <button class="iconbtn" type="button" title="Atualizar" aria-label="Atualizar" onclick="carregar()">↻</button>
+      <button class="novo" type="button" onclick="abrirFormulario()">＋ Novo</button>
+    </div>
+  </div>
+
   <div class="months">
     <button class="seta" type="button" aria-label="Mês anterior" onclick="mudarMes(-1)">‹</button>
-    <div class="mes-titulo"><select id="mes" aria-label="Mês"></select> <select id="ano" aria-label="Ano"></select></div>
+    <select id="mes" aria-label="Mês"></select>
+    <select id="ano" aria-label="Ano"></select>
     <button class="seta" type="button" aria-label="Próximo mês" onclick="mudarMes(1)">›</button>
-    <button class="iconbtn" type="button" title="Atualizar" aria-label="Atualizar" onclick="carregar()">↻</button>
   </div>
 </header>
 
@@ -560,14 +517,14 @@ label.baixa{margin:0}
 <div id="aviso" class="notice" role="status" aria-live="polite"></div>
 
 <section id="pg-resumo" class="page active">
-
+  <div class="eyebrow">Visão Geral do Período</div>
+  <h1>Resumo Financeiro</h1>
   <div id="resumoNovo"><div class="empty">Carregando...</div></div>
 </section>
 
 <section id="pg-transacoes" class="page">
   <div class="eyebrow">Movimentações</div>
   <h1>Transações</h1>
-  <button class="btn-contorno" type="button" onclick="abrirFormulario()">＋ Novo lançamento</button>
 
   <div class="tabs">
     <button class="active" data-filtro="cartao" type="button" onclick="filtrarTransacoes('cartao')">Cartões</button>
@@ -1160,13 +1117,32 @@ async function carregar(){
       fixos:Number(resposta.fixos||0)
     };
 
-    // aluguel e repasse ao Leandro valem no próprio mês, não no seguinte
-    r.lista=r.lista.filter(x=>!noProprioMes(x))
-      .concat(((seguinte&&seguinte.lista)||[]).filter(noProprioMes));
+    const doMes=(dep,prox)=>((dep&&dep.lista)||[]).filter(dependente)
+      .concat(((prox&&prox.lista)||[]).filter(x=>!dependente(x)));
+    r.lista=doMes(resposta,seguinte);
     r.receitas=somar(r.lista);
 
     await carregarMarcas();
     await migrarMarcas(r,$('#ano').value+'-'+$('#mes').value);
+
+    // saldo do mês anterior: encadeado a partir de dezembro/2026
+    const n=(a-2026)*12+m-11;
+    r.saldoAnterior=0;
+    if(n>0){
+      const meses=await Promise.all(Array.from({length:n+1},(_,i)=>chamarAPI('getResumo',11+i,2026)));
+      for(let i=0;i<n;i++){
+        const x={...meses[i],pagos:meses[i].pagos||{}};
+        const d=new Date(2026,11+i,1), separa=d.getFullYear()>=2027;
+        const periodo=d.getFullYear()+'-'+d.getMonth();
+        const entradas=doMes(x,meses[i+1]).filter(y=>separa?!noProprioMes(y):true)
+          .filter(y=>!dependente(y)||estaMarcado(x,['dep',periodo,y.descricao,y.valor].join('|')));
+        const fixosPagos=(x.contas||[]).filter(c=>!(separa&&c.bloco==='Albatroz')&&
+          estaMarcado(x,['fixo',periodo,c.bloco,c.nome,c.valor].join('|')));
+        const faturas=Object.keys(x.cartoes||{}).filter(k=>x.pagos[k])
+          .reduce((t,k)=>t+Number(x.cartoes[k]),0);
+        r.saldoAnterior+=somar(entradas)-somar(fixosPagos)-faturas;
+      }
+    }
 
     if(pedido!==ultimoPedido) return;
 
@@ -1825,24 +1801,19 @@ function bloco(titulo,valor,tema,legenda){
   return corpo;
 }
 
-// Caixa de baixa: confirma somente ao desmarcar
-function caixaMarca(row,feito,rotulo,acao){
-  const l=criar('label','baixa');
-  const c=document.createElement('input');
-  c.type='checkbox';
-  c.checked=feito;
-  c.setAttribute('aria-label',rotulo);
-  l.onclick=e=>e.stopPropagation(); // não abre a edição da linha
-  c.onchange=()=>{
-    if(!c.checked&&!confirm('Desfazer a baixa de "'+rotulo+'"?')){
-      c.checked=true;
-      return;
-    }
-    c.disabled=true;
+// botão de baixa: confirma somente ao desfazer
+function caixaMarca(row,feito,rotulo,acao,fazer='Pagar',pronto='✓ Pago'){
+  const b=criar('button','pagar'+(feito?' feito':''),feito?pronto:fazer);
+  b.type='button';
+  b.setAttribute('aria-label',b.textContent+': '+rotulo);
+  b.onclick=e=>{
+    e.stopPropagation();
+    e.preventDefault(); // não abre o card nem a edição
+    if(feito&&!confirm('Desfazer a baixa de "'+rotulo+'"?')) return;
+    b.disabled=true;
     acao();
   };
-  l.appendChild(c);
-  row.prepend(l);
+  row.appendChild(b);
   row.classList.add('com-baixa');
   if(feito) row.classList.add('baixado');
 }
@@ -1869,196 +1840,167 @@ const aviso_prazo=texto=>{
   return d!==null&&d<=15?' · '+prazo(d):'';
 };
 
-let simulacoesResumo={};
-
 function resumoNovo(r){
   const tela=$('#resumoNovo');
   tela.innerHTML='';
-  const periodo=$('#ano').value+'-'+String(Number($('#mes').value)+1).padStart(2,'0');
-  const sim=simulacoesResumo[periodo]||{receita:false,saida:false};
-  simulacoesResumo[periodo]=sim;
 
+  const periodo=$('#ano').value+'-'+$('#mes').value;
+  // o caixa do Albatroz (aluguel, boletos e repasse) fica fora do seu orçamento
+  const separa=Number($('#ano').value)>=2027;
   const meus=grupos(r)[0].itens.filter(x=>!noProprioMes(x));
   const deps=grupos(r)[1].itens;
-  const saidasBase=(r.lista||[]).filter(x=>!dependente(x)&&ehSaida(x)&&!noProprioMes(x));
-  const todosFixos=(r.contas||[]).map(c=>{
-    const chave=['fixo',$('#ano').value+'-'+$('#mes').value,c.bloco,c.nome,c.valor].join('|');
+  const saidas=r.lista.filter(x=>!dependente(x)&&ehSaida(x)&&!noProprioMes(x));
+
+  const todosFixos=r.contas.map(c=>{
+    const chave=['fixo',periodo,c.bloco,c.nome,c.valor].join('|');
     return {...c,chave,pago:estaMarcado(r,chave)};
   });
-  const albatroz=todosFixos.filter(c=>Number($('#ano').value)>=2027&&c.bloco==='Albatroz');
+
+  const albatroz=todosFixos.filter(c=>separa&&c.bloco==='Albatroz');
   const fixos=todosFixos.filter(c=>!albatroz.includes(c));
+
   const recebidos=deps.map(x=>{
-    const chave=['dep',$('#ano').value+'-'+$('#mes').value,x.descricao,x.valor].join('|');
+    const chave=['dep',periodo,x.descricao,x.valor].join('|');
     return {...x,chave,ok:estaMarcado(r,chave)};
   });
+
   const cartoes=CARTOES.map(c=>{
-    const nomes=Object.keys(r.cartoes||{}).filter(n=>c.busca.test(n)&&Number(r.cartoes[n]||0)>0);
-    return {...c,nomes,total:nomes.reduce((t,n)=>t+Number(r.cartoes[n]||0),0),
-      pago:nomes.length>0&&nomes.every(n=>r.pagos[n])};
-  }).filter(c=>c.nomes.length||c.total>0);
+    const nomes=Object.keys(r.cartoes)
+      .filter(n=>c.busca.test(n)&&Number(r.cartoes[n]||0)>0);
+    return {
+      ...c,
+      nomes,
+      total:nomes.reduce((t,n)=>t+Number(r.cartoes[n]),0),
+      pago:nomes.length>0&&nomes.every(n=>r.pagos[n])
+    };
+  });
 
-  const receitas=[...meus];
-  if(sim.receita) receitas.push({descricao:'Receita simulada',data:'05/'+String(Number($('#mes').value)+1).padStart(2,'0')+'/'+String($('#ano').value).slice(-2),valor:1000});
-  const saidas=[...saidasBase];
-  if(sim.saida) saidas.push({descricao:'Saída de exemplo',data:'05/'+String(Number($('#mes').value)+1).padStart(2,'0')+'/'+String($('#ano').value).slice(-2),valor:-100});
-
-  const entrou=somar(receitas);
+  const entrou=somar(meus);
   const saiu=somar(saidas);
   const aReceber=somar(recebidos.filter(x=>!x.ok));
-  const recebidoDeps=somar(recebidos.filter(x=>x.ok));
-  const pagos=somar(fixos.filter(x=>x.pago))+cartoes.filter(c=>c.pago).reduce((t,c)=>t+c.total,0);
-  const falta=somar(fixos.filter(x=>!x.pago))+cartoes.filter(c=>!c.pago).reduce((t,c)=>t+c.total,0);
-  const saldo=entrou+saiu+recebidoDeps-pagos;
-  const faltaDinheiro=Math.max(0,falta-saldo);
-  const totalContas=falta+pagos;
-  const pct=totalContas>0?Math.min(100,pagos/totalContas*100):0;
+  const pagos=somar(fixos.filter(x=>x.pago))+
+    cartoes.filter(c=>c.pago).reduce((t,c)=>t+c.total,0);
+  const falta=somar(fixos.filter(x=>!x.pago))+
+    cartoes.filter(c=>!c.pago).reduce((t,c)=>t+c.total,0);
+  const saldo=r.saldoAnterior+entrou+saiu+somar(recebidos.filter(x=>x.ok))-pagos;
+  const previsao=saldo-falta;
 
-  // Cartão superior: total em aberto e percentual já pago
-  const cardFalta=criar('div','card painel-falta');
-  cardFalta.append(criar('div','label','Falta pagar'),
-    criar('div','amount',real(falta)));
+  const topo=criar('div','card primary contabil');
+  topo.style.marginBottom='12px';
+  const conta=(rotulo,valor,classe,cor)=>{
+    const l=criar('div','lanc '+(classe||''));
+    l.append(criar('span','',rotulo),criar('b',cor||'',real(valor)));
+    topo.appendChild(l);
+  };
+  const caixaSaldo=criar('div','saldo-box'+(saldo<0?' negativo':''));
+  caixaSaldo.append(criar('span','','Saldo em conta'),criar('b','',real(saldo)));
+  topo.appendChild(caixaSaldo);
+  conta('Falta pagar',falta,'destaque',falta>0?'red':'green');
+  const pct=pagos+falta>0?Math.round(pagos/(pagos+falta)*100):0;
   const barra=criar('div','progress');
-  const preenchimento=criar('i');
-  preenchimento.style.width=pct+'%';
-  barra.appendChild(preenchimento);
-  cardFalta.append(barra,criar('div','sub',pct.toFixed(0)+'% das contas pagas'));
-  tela.appendChild(cardFalta);
+  barra.appendChild(criar('i')).style.width=pct+'%';
+  topo.append(barra,criar('div','sub',pct+'% das contas pagas'));
+  conta('Faturas de cartão',cartoes.filter(c=>!c.pago).reduce((t,c)=>t+c.total,0),'sub');
+  conta('Despesas fixas',somar(fixos.filter(x=>!x.pago)),'sub');
+  conta('A receber (ainda não entrou)',aReceber,'soma');
+  conta(previsao<0?'Falta dinheiro':'Sobra prevista',Math.abs(previsao),'resultado'+(previsao<0?' negativo':''),previsao<0?'red':'green');
+  tela.appendChild(topo);
 
-  const cardSaldo=criar('div','card painel-saldo');
-  const verde=criar('div','saldo-verde');
-  verde.append(criar('div','label','Saldo em conta'),
-    criar('div','amount',real(saldo)));
-  cardSaldo.appendChild(verde);
-  const linhaSaldo=(rotulo,valor,classe='')=>{
-    const l=criar('div','saldo-linha '+classe);
-    l.append(criar('span','',rotulo),criar('b','',real(valor)));
-    cardSaldo.appendChild(l);
+  const abertos=[
+    ...todosFixos.filter(c=>!c.pago).map(c=>({nome:c.nome,data:c.venc,valor:Number(c.valor)})),
+    ...cartoes.filter(c=>!c.pago&&c.nomes.length)
+      .map(c=>({nome:'Fatura '+c.nome,data:vencimento(c),valor:c.total}))
+  ].map(x=>({...x,d:diasAte(x.data)}))
+   .filter(x=>x.d!==null&&x.d<=15)
+   .sort((a,b)=>a.d-b.d);
+
+  if(abertos.length){
+    const d=abertos[0].d;
+    const juntos=abertos.filter(x=>x.d===d);
+    const nomes=juntos.length>2
+      ?juntos.length+' contas'
+      :juntos.map(x=>x.nome).join(' e ');
+    const al=criar('div','alerta-venc'+(d<=3?' urgente':''));
+    al.append(criar('span','',nomes+' · '+prazo(d)),
+      criar('b','',real(juntos.reduce((t,x)=>t+x.valor,0))));
+    tela.appendChild(al);
+  }
+
+  // lista contábil: data, descrição, valor, da mais antiga para a mais nova
+  const tabela=(corpo,itens,cor,total)=>{
+    const lin=(d,n,v,classe,ref)=>{
+      const l=criar('div','razao-lin '+(classe||''));
+      l.append(criar('span','',d),criar('span','',n),criar('span',cor,v));
+      if(ref){ l.onclick=()=>editar(ref,n); l.style.cursor='pointer'; }
+      corpo.appendChild(l);
+    };
+    lin('Data','Descrição','Valor','cab');
+    itens.forEach(x=>lin(x.data.slice(0,6)+x.data.slice(8),x.descricao,real(x.valor),'',x.ref));
+    lin('','Total',real(total),'tot');
   };
-  linhaSaldo('A receber (ainda não entrou)',aReceber);
-  linhaSaldo('Falta dinheiro',faltaDinheiro,'alerta');
-  tela.appendChild(cardSaldo);
+  const antigos=(x,y)=>ordem(x.data)-ordem(y.data);
+  const dia1='01/'+String(Number($('#mes').value)+1).padStart(2,'0')+'/'+$('#ano').value;
 
-  function tabela(itens,valorTotal){
-    const wrap=criar('table','tabela-lanc');
-    wrap.innerHTML='<thead><tr><th>Data</th><th>Descrição</th><th>Valor</th></tr></thead>';
-    const body=criar('tbody');
-    itens.forEach(x=>{
-      const tr=criar('tr');
-      const data=String(x.data||'').replace(/\/(\d{4})$/,(_,a)=>'/'+a.slice(-2));
-      tr.append(criar('td','',data),criar('td','',x.descricao||x.nome||'—'),
-        criar('td','',real(Math.abs(Number(x.valor||0)))));
-      body.appendChild(tr);
-    });
-    const total=criar('tr','tabela-total');
-    total.append(criar('td'),criar('td','', 'Total'),criar('td','',real(valorTotal)));
-    body.appendChild(total);
-    wrap.appendChild(body);
-    return wrap;
-  }
+  let corpo=bloco('Receitas',r.saldoAnterior+entrou,'tema-saymon','Saldo anterior + entradas do mês');
+  tabela(corpo,(r.saldoAnterior?[{data:dia1,descricao:'Saldo mês anterior',valor:r.saldoAnterior}]:[])
+    .concat(meus.slice().sort(antigos)),'pos',r.saldoAnterior+entrou);
 
-  function secao(titulo,subtitulo,total,itens,aberta=true,classe=''){
-    const d=criar('details','secao-lanc '+classe);
-    d.open=aberta;
-    const summary=criar('summary');
-    const info=criar('span','secao-titulo',titulo);
-    if(subtitulo) info.appendChild(criar('small','secao-sub',subtitulo));
-    summary.append(info,criar('span','secao-total',real(total)),criar('span','card-arrow','⌃'));
-    const corpo=criar('div','secao-corpo');
-    corpo.appendChild(tabela(itens,total));
-    d.append(summary,corpo);
-    tela.appendChild(d);
-    return {d,corpo};
-  }
+  corpo=bloco('Saídas · Débitos',saiu,'','Saíram do saldo');
+  tabela(corpo,saidas.slice().sort(antigos),'neg',saiu);
 
-  const secReceitas=secao('Receitas','Saldo anterior + entradas do mês',entrou,receitas,true);
-  const btnReceita=criar('button','btn-contorno',sim.receita?'Desfazer simulação':'Simular receita de R$ 1.000');
-  btnReceita.type='button';
-  btnReceita.onclick=()=>{sim.receita=!sim.receita;resumoNovo(r);};
-  secReceitas.corpo.appendChild(btnReceita);
+  blocoAluguel(r,albatroz);
 
-  const secSaidas=secao('Saídas · Débitos','',Math.abs(saiu),saidas,false);
-  const btnSaida=criar('button','btn-contorno',sim.saida?'Desfazer simulação':'Simular saída de R$ 100');
-  btnSaida.type='button';
-  btnSaida.onclick=()=>{sim.saida=!sim.saida;resumoNovo(r);};
-  secSaidas.corpo.appendChild(btnSaida);
-
-  const depsBox=criar('details','secao-lanc card-dependentes');
-  depsBox.open=false;
-  const depsHead=criar('summary');
-  const depsInfo=criar('span','secao-titulo','Dependentes');
-  depsInfo.appendChild(criar('small','secao-sub','A receber '+real(aReceber)));
-  depsHead.append(depsInfo,criar('span','card-arrow','⌄'));
-  const depsBody=criar('div','secao-corpo');
-  depsBody.appendChild(tabela(recebidos.map(x=>({...x,descricao:x.descricao+' · '+(x.ok?'Recebido':'A receber')})),somar(recebidos)));
+  const totDep=somar(recebidos), jaDep=totDep-aReceber;
+  corpo=bloco('Dependentes',totDep,'tema-dep',
+    jaDep?'✓ Recebido '+real(jaDep)+' de '+real(totDep):'A receber: '+real(aReceber));
+  if(recebidos.length&&recebidos.every(x=>x.ok)) corpo.parentElement.classList.add('completo');
   recebidos.forEach(x=>{
-    const row=criar('div','item-pagar');
-    row.append(criar('span','ident',x.descricao),criar('span','valor',real(x.valor)));
-    const b=criar('button','btn-pagar',x.ok?'Recebido':'Receber');
-    b.type='button'; b.disabled=x.ok;
-    b.onclick=async()=>{b.disabled=true;try{await gravarBaixa(x.chave,true);await carregar();}catch(e){erro(e);b.disabled=false;}};
-    row.appendChild(b);depsBody.appendChild(row);
+    linha(corpo,x.descricao,x.valor,x.data+(x.ok?' · ✓ Recebido':' · Previsto'),x.ok?'pos':'neg',x.ref);
+    caixaMarca(corpo.lastElementChild,x.ok,x.descricao,()=>alternar(x.chave),'Receber','✓ Recebido');
   });
-  depsBox.append(depsHead,depsBody);tela.appendChild(depsBox);
 
-  // Contas a pagar: faturas e despesas fixas agrupadas, com baixa individual.
-  const pagar=criar('div','card');
-  pagar.appendChild(criar('strong','','Contas a pagar'));
-  const listaPagar=criar('div','lista-pagar');
-  const acaoPagar=(nome,valor,tema,feito,acao)=>{
-    const row=criar('div','item-pagar');
-    const ident=criar('div','ident',nome);
-    if(tema) porSelo(ident,nome);
-    row.append(ident,criar('span','valor',real(valor)));
-    const b=criar('button','btn-pagar',feito?'Pago':'Pagar');
-    b.type='button';b.disabled=feito;
-    b.onclick=async()=>{b.disabled=true;b.textContent='...';try{await acao();await carregar();}catch(e){erro(e);b.disabled=false;b.textContent='Pagar';}};
-    row.appendChild(b);listaPagar.appendChild(row);
-  };
-  cartoes.forEach(c=>acaoPagar(c.nome,c.total,c.tema,c.pago,async()=>{
-    for(const n of c.nomes) await chamarAPI('marcarPaga',Number($('#mes').value),Number($('#ano').value),n,true);
-  }));
-  if(fixos.length){
-    acaoPagar('Despesas fixas',somar(fixos),null,fixos.every(x=>x.pago),async()=>{
-      for(const x of fixos.filter(x=>!x.pago)) await gravarBaixa(x.chave,true);
-    });
-  }
-  if(!cartoes.length&&!fixos.length) vazio(listaPagar,'Nenhuma conta a pagar neste mês.');
-  pagar.appendChild(listaPagar);tela.appendChild(pagar);
+  corpo=bloco('Despesas Fixas',somar(fixos),'',
+    'Falta pagar: '+real(somar(fixos.filter(x=>!x.pago))));
+  fixos.forEach(c=>{
+    linha(corpo,c.nome,c.valor,c.bloco+(c.pago?' · ✓ Pago · venc. ':' · Vence ')+c.venc+(c.pago?'':aviso_prazo(c.venc)),c.pago?'pos':'neg',c.ref);
+    caixaMarca(corpo.lastElementChild,c.pago,c.nome,()=>alternar(c.chave));
+  });
+  const fecho=criar('div','contabil');
+  [['Pago',somar(fixos.filter(x=>x.pago)),''],
+   ['Falta pagar',somar(fixos.filter(x=>!x.pago)),'total']].forEach(([t,v,k])=>{
+    const d=criar('div','lanc '+k);
+    d.append(criar('span','',t),criar('b','',real(v)));
+    fecho.appendChild(d);
+  });
+  corpo.appendChild(fecho);
+  const ver=criar('button','linkbtn','Ver Fixos →');
+  ver.type='button';
+  ver.onclick=()=>abrir('fixos');
+  corpo.appendChild(ver);
 
-  // Caixa separado do Albatroz, com aluguel, boletos e saldo de repasse.
-  if(Number($('#ano').value)>=2027){
-    const aluguel=somar((r.lista||[]).filter(x=>!ehSaida(x)&&noProprioMes(x)));
-    const totalAlb=somar(albatroz);
-    const enviados=(r.lista||[]).filter(x=>ehSaida(x)&&noProprioMes(x));
-    const enviado=Math.abs(somar(enviados));
-    const saldoAlb=Math.round((aluguel-totalAlb-enviado)*100)/100;
-    const alb=criar('div','secao-lanc card-albatroz');
-    const head=criar('summary');
-    const title=criar('span','secao-titulo','🏠 Albatroz · caixa separado · '+real(saldoAlb));
-    head.append(title,criar('span','card-arrow','⌃'));
-    const body=criar('div','secao-corpo');
-    body.appendChild(tabela([
-      {data:'10/'+String(Number($('#mes').value)+1).padStart(2,'0')+'/'+String($('#ano').value).slice(-2),descricao:'Aluguel '+MESES[Number($('#mes').value)]+' (dia 10)',valor:aluguel},
-      ...albatroz.map(c=>({data:c.venc,descricao:'(−) '+c.nome,valor:c.valor})),
-      ...enviados.map(x=>({data:x.data,descricao:'(−) '+x.descricao,valor:Math.abs(x.valor)}))
-    ],saldoAlb));
-    albatroz.forEach(c=>{
-      const row=criar('div','item-pagar');
-      row.append(criar('span','ident',c.nome),criar('span','valor',real(c.valor)));
-      const b=criar('button','btn-pagar',c.pago?'Pago':'Pagar');
-      b.type='button';b.disabled=c.pago;
-      b.onclick=async()=>{b.disabled=true;try{await gravarBaixa(c.chave,true);await carregar();}catch(e){erro(e);b.disabled=false;}};
-      row.appendChild(b);body.appendChild(row);
+  cartoes.forEach(c=>{
+    const venc=vencimento(c).replace('Vencimento: ','Vence ');
+    const box=bloco(c.nome,c.total,c.tema,c.pago?venc.replace('Vence ','✓ Paga · '):venc+(c.nomes.length?aviso_prazo(venc):''));
+
+    r.compras.filter(x=>c.busca.test(x.cartao)).sort(recentes).forEach(x=>
+      linha(box,x.nome,x.valor,'Compra '+x.data+' · '+x.cartao,'neg',x.ref));
+    if(c.nomes.length) fecharRazao(box,'Total da fatura',c.total);
+
+    // coluna de baixa à esquerda do cabeçalho (estilo livro-caixa)
+    const cab=box.parentElement.querySelector('summary');
+    cab.classList.add('cab-cartao');
+    if(!c.nomes.length){ cab.prepend(criar('span','baixa')); return; }
+
+    caixaMarca(cab,c.pago,'Fatura '+c.nome,async()=>{
+      try{
+        for(const n of c.nomes){
+          await chamarAPI('marcarPaga',
+            Number($('#mes').value),Number($('#ano').value),n,!c.pago);
+        }
+      }catch(e){ erro(e); }
+      await carregar();
     });
-    const totalLine=criar('div','saldo-linha alerta');
-    totalLine.append(criar('span','','Saldo para Leandro'),criar('b','',real(saldoAlb)));
-    body.appendChild(totalLine);
-    if(aluguel>0&&saldoAlb>0){
-      const pix=criar('button','btn-pix','Lançar Pix para Leandro');
-      pix.type='button';pix.onclick=()=>pixLeandro(saldoAlb);body.appendChild(pix);
-    }
-    alb.append(head,body);tela.appendChild(alb);
-  }
+  });
 }
 
 /* ALUGUEL ALBATROZ: paga os fixos do Albatroz; a sobra vai para o Leandro */
