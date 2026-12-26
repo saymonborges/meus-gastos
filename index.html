@@ -1865,13 +1865,13 @@ function resumoNovo(r){
 
   conta('Saldo em conta agora',saldo,'destaque',saldo<0?'red':'green');
   conta('(+) A receber dependentes',aReceber);
-  conta('(−) A pagar',falta,'soma');
+  conta('Falta pagar',falta,'soma');
   const faltaCartoes=cartoes.filter(c=>!c.pago).reduce((t,c)=>t+c.total,0);
   const previsto=topo.lastElementChild;
   previsto.classList.remove('soma');
   conta('Faturas de cartão',faltaCartoes,'sub');
   conta('Despesas fixas',somar(fixos.filter(x=>!x.pago)),'sub soma');
-  conta(previsao<0?'Falta pagar':'Sobra prevista',Math.abs(previsao),'destaque total',previsao<0?'red':'green');
+  conta(previsao<0?'Falta dinheiro':'Sobra prevista',Math.abs(previsao),'destaque total',previsao<0?'red':'green');
   tela.appendChild(topo);
 
   const abertos=[
