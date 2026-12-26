@@ -1023,7 +1023,11 @@ function renderizar(r){
   });
 
   if(!r.contas.length) vazio('#fixosLista','Nenhuma despesa fixa neste período.');
-  r.contas.forEach(c=>linha('#fixosLista',c.nome,c.valor,c.bloco+' · Vencimento '+c.venc,'neg',c.ref));
+  r.contas.forEach(c=>{
+    const titulo=c.descricao||c.nome;
+    const extraDesc=(c.descricao&&c.nome&&c.descricao.trim().toLowerCase()!==c.nome.trim().toLowerCase())?c.nome+' · ':'';
+    linha('#fixosLista',titulo,c.valor,extraDesc+c.bloco+' · Vencimento '+c.venc,'neg',c.ref);
+  });
 
   resumoNovo(r);
 
@@ -1234,8 +1238,12 @@ function detalheCategoria(){
       .forEach(c=>itens.push([c.nome,c.valor,c.data+' · '+c.cartao,c.ref]));
   }
   if(filtroCat!=='cartao'){
-    r.contas.filter(c=>c.bloco===nome||c.nome===nome)
-      .forEach(c=>itens.push([c.nome,c.valor,c.bloco+' · Vence '+c.venc,c.ref]));
+    r.contas.filter(c=>c.bloco===nome||c.nome===nome||c.descricao===nome)
+      .forEach(c=>{
+        const titulo=c.descricao||c.nome;
+        const extraDesc=(c.descricao&&c.nome&&c.descricao.trim().toLowerCase()!==c.nome.trim().toLowerCase())?c.nome+' · ':'';
+        itens.push([titulo,c.valor,extraDesc+c.bloco+' · Vence '+c.venc,c.ref]);
+      });
   }
   tela.appendChild(criar('h2','',itens.length+' '+(itens.length===1?'gasto':'gastos')));
   itens.forEach(x=>linha(tela,x[0],x[1],x[2],'neg',x[3]));
@@ -1571,8 +1579,10 @@ function resumoNovo(r){
     vazio(detFixos,'Nenhuma despesa fixa pessoal neste período.');
   }else{
     fixos.forEach(c=>{
-      linha(detFixos,c.nome,c.valor,c.bloco+(c.pago?' · ✓ Pago · venc. ':' · Vence ')+c.venc,c.pago?'pos':'neg',c.ref);
-      caixaMarca(detFixos.lastElementChild,c.pago,c.nome,()=>alternar(c.chave));
+      const titulo=c.descricao||c.nome;
+      const extraDesc=(c.descricao&&c.nome&&c.descricao.trim().toLowerCase()!==c.nome.trim().toLowerCase())?c.nome+' · ':'';
+      linha(detFixos,titulo,c.valor,extraDesc+c.bloco+(c.pago?' · ✓ Pago · venc. ':' · Vence ')+c.venc,c.pago?'pos':'neg',c.ref);
+      caixaMarca(detFixos.lastElementChild,c.pago,titulo,()=>alternar(c.chave));
     });
   }
   toggleFixos.onclick=()=>{
@@ -1627,8 +1637,10 @@ function blocoAluguel(r,contas){
   corpo.appendChild(conta);
 
   contas.forEach(c=>{
-    linha(corpo,c.nome,c.valor,(c.pago?'✓ Pago · venc. ':'Vence ')+c.venc,c.pago?'pos':'neg',c.ref);
-    caixaMarca(corpo.lastElementChild,c.pago,c.nome,()=>alternar(c.chave));
+    const titulo=c.descricao||c.nome;
+    const extraDesc=(c.descricao&&c.nome&&c.descricao.trim().toLowerCase()!==c.nome.trim().toLowerCase())?c.nome+' · ':'';
+    linha(corpo,titulo,c.valor,extraDesc+(c.pago?'✓ Pago · venc. ':'Vence ')+c.venc,c.pago?'pos':'neg',c.ref);
+    caixaMarca(corpo.lastElementChild,c.pago,titulo,()=>alternar(c.chave));
   });
   enviados.forEach(x=>linha(corpo,x.descricao,x.valor,'Enviado em '+x.data,'neg',x.ref));
 
@@ -1687,7 +1699,11 @@ function transacoes(r){
 
   const todas=[
     ...r.compras.map(c=>({tipo:'cartao',ref:c.ref,nome:c.nome,valor:c.valor,data:c.data,detalhe:c.data+' · '+c.categoria+' · '+c.cartao})),
-    ...r.contas.map(c=>({tipo:'fixo',ref:c.ref,nome:c.nome,valor:c.valor,data:c.venc,detalhe:c.venc+' · '+c.bloco})),
+    ...r.contas.map(c=>{
+      const titulo=c.descricao||c.nome;
+      const extraDesc=(c.descricao&&c.nome&&c.descricao.trim().toLowerCase()!==c.nome.trim().toLowerCase())?c.nome+' · ':'';
+      return {tipo:'fixo',ref:c.ref,nome:titulo,valor:c.valor,data:c.venc,detalhe:c.venc+' · '+extraDesc+c.bloco};
+    }),
     ...r.lista.map(x=>({tipo:'receita',ref:x.ref,nome:x.descricao,valor:x.valor,data:x.data,detalhe:x.data+' · '+x.categoria}))
   ].filter(x=>x.tipo===filtroAtual&&achou(x.nome,x.detalhe)).sort(recentes);
 
