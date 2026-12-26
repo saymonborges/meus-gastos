@@ -1034,6 +1034,18 @@ async function carregarListas(){
       el.name='c'+c.col;
       el.required=!!c.obrigatorio;
 
+      // sem parcelas a planilha não calcula valor e vencimento: começa em 1
+      if(/^parcelas?$/i.test(c.titulo.trim())){
+        el.required=true;
+        if(c.tipo==='lista'){
+          [...el.options].forEach(o=>o.defaultSelected=o.value==='1');
+        }else{
+          el.defaultValue='1';
+          el.step='1';
+          el.min='1';
+        }
+      }
+
       box.appendChild(el);
 
     });
