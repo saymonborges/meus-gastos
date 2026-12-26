@@ -654,6 +654,7 @@ label.baixa{margin:0}
     <div id="camposEditar"></div>
 
     <button class="primarybtn" type="submit">Salvar</button>
+    <button class="primarybtn leve" type="button" id="duplicar">Duplicar para o mês seguinte</button>
     <button class="primarybtn perigo" type="button" id="excluir">Excluir</button>
     <button class="primarybtn leve" type="button" id="cancelarEdicao">Cancelar</button>
 
@@ -2380,6 +2381,57 @@ $('#excluir').onclick=()=>{
     {},
     'Lançamento excluído.'
   );
+};
+
+// mesma data no mês seguinte (31/01 vira 28/02)
+function proximoMes(iso){
+  const [a,m,d]=String(iso||hoje).split('-').map(Number);
+  const ultimo=new Date(Date.UTC(a,m+1,0)).getUTCDate();
+  return new Date(Date.UTC(a,m,Math.min(d,ultimo))).toISOString().slice(0,10);
+}
+
+function preencher(el,v){
+  if(!el||v===undefined||v==='') return;
+  if(el.dataset.moeda) el.value=centavos.format(Number(v));
+  else el.value=v;
+}
+
+// abre o formulário de novo lançamento já preenchido; só grava ao tocar em Salvar
+$('#duplicar').onclick=()=>{
+  if(!registro) return;
+  const tipo=registro.tipo;
+  const d=valoresParaEnvio($('#formEditar'),
+    Object.fromEntries(new FormData($('#formEditar'))));
+  d.data=proximoMes(d.data);
+  $('#editor').close();
+  abrir('form');
+
+  if(tipo==='fixo'){
+    tipoForm('fixo');
+    const form=$('#formFixo');
+    form.reset();
+    form.querySelectorAll('[name]').forEach(el=>{
+      const titulo=el.previousElementSibling?.textContent||'';
+      const tem=v=>el.options&&[...el.options].some(o=>o.value===v);
+      if(el.type==='date') el.value=d.data;
+      else if(/valor/i.test(titulo)) preencher(el,d.valor);
+      else if(tem(d.extra)||/local|bloco/i.test(titulo)) preencher(el,d.extra);
+      else if(tem(d.categoria)||/conta|categoria|descri/i.test(titulo)) preencher(el,d.categoria);
+    });
+  }else{
+    const compra=tipo==='cartao';
+    const saida=!compra&&(Number(d.valor)<0||/d[ée]bito|sa[ií]da/i.test(d.categoria));
+    tipoForm(compra?'compra':saida?'saida':'receita');
+    const form=$(compra?'#formCompra':'#formReceita');
+    form.reset();
+    const campo=n=>form.querySelector('[name='+n+']');
+    ['data','descricao','categoria'].forEach(n=>preencher(campo(n),d[n]));
+    preencher(campo('valor'),saida?Math.abs(Number(d.valor)):d.valor);
+    if(compra) preencher(campo('cartao'),d.extra);
+  }
+
+  aviso('Confira os dados, ajuste o valor e toque em Salvar.'+
+    (tipo==='cartao'?' Compra parcelada não precisa duplicar.':''));
 };
 
 $('#cancelarEdicao').onclick=()=>{
