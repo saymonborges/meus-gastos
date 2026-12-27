@@ -626,6 +626,55 @@ button.pagar.feito{background:#2f6b4f;color:#fff}
 .bloco-cat .tx{flex:1;min-width:0;font-weight:700}
 .bloco-cat .tx small{color:#262832;font-size:14px}
 .bloco-cat>b{align-self:flex-end;white-space:nowrap}
+
+/* Bloco separado de conferência de dependentes em Categorias (sem %) */
+.repasses-box{
+  margin-top:18px;
+  background:#fff;
+  border:1px solid #d9cfe8;
+  border-left:5px solid #7a52b3;
+  border-radius:18px;
+  overflow:hidden;
+  box-shadow:0 3px 12px #243d2b12
+}
+.repasses-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  padding:13px 15px;
+  background:#f6f2fc;
+  color:#5b378f;
+  border-bottom:1px solid #e6def2
+}
+.repasses-head strong{display:block;font-size:15px}
+.repasses-head small{display:block;color:#6f5b91;font-size:12px;margin-top:2px}
+.repasses-lista{display:flex;flex-direction:column}
+.repasse-item{
+  border:0;
+  border-bottom:1px solid var(--line);
+  background:#fff;
+  width:100%;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  padding:14px 15px;
+  text-align:left
+}
+.repasse-item:last-child{border-bottom:0}
+.repasse-item strong{display:block;font-size:15px;color:var(--text)}
+.repasse-item small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+.repasse-item .tag-sem-pct{
+  font-size:11px;
+  font-weight:750;
+  color:#5b378f;
+  background:#f1ebf9;
+  padding:4px 8px;
+  border-radius:999px;
+  white-space:nowrap
+}
+
 .grafico{display:flex;gap:8px;margin:18px 0 6px}
 .eixo{display:flex;flex-direction:column;justify-content:space-between;height:200px;font-size:11px;color:var(--muted);text-align:right}
 .colunas{flex:1;display:flex;gap:8px;height:200px;align-items:flex-end;background:repeating-linear-gradient(to top,transparent 0 49px,#dbe3dd 49px 50px)}
@@ -722,6 +771,7 @@ button.pagar.feito{background:#2f6b4f;color:#fff}
 
   <div style="height:14px"></div>
   <div id="categoriasLista"></div>
+  <div id="repassesCategorias"></div>
 </div>
 <div id="catDetalhe" hidden></div>
 </section>
@@ -1126,6 +1176,7 @@ async function carregarAnterior(pedido){
 const ordem=d=>Number(String(d||'').split('/').reverse().join(''))||0;
 const recentes=(a,b)=>ordem(b.data)-ordem(a.data);
 const dependente=x=>/cr[ée]dito\s+(pai|andre)/i.test(x.categoria||'')||/fatura\s+(pai|andre)/i.test(x.descricao||'');
+const ehDependenteCategoria=nome=>/^(pai|andre)$/i.test(String(nome||'').trim());
 const noProprioMes=x=>ordem(x.data)>=20270101&&(ehSaida(x)?/leandro/i.test(x.descricao||''):/aluguel/i.test((x.descricao||'')+' '+(x.categoria||'')));
 const ehSaida=x=>/d[ée]bito|sa[ií]da/i.test(x.categoria||'');
 const caixaAlbatroz=x=>Number($('#ano').value)>=2027&&noProprioMes(x);
@@ -1266,7 +1317,7 @@ function renderizarDetalheLocal(local){
 function renderizar(r){
   const nomes=Object.keys(r.cartoes||{}).sort();
   $('#totalFixos').textContent=real(r.fixos);
-  ['#fixosLista','#cartoesLista','#categoriasLista'].forEach(s=>$(s).innerHTML='');
+  ['#fixosLista','#cartoesLista','#categoriasLista','#repassesCategorias'].forEach(s=>$(s).innerHTML='');
   ['Recanto','Albatroz'].forEach(local=>{
     const itens = (r.contas||[]).filter(c=>String(c.bloco||'').trim().toLowerCase()===local.toLowerCase());
     $('#total'+local).textContent=real(somar(itens));
@@ -1354,12 +1405,29 @@ function totaisCategoria(r,filtro,cartao){
   const cards={};
   r.compras.forEach(c=>{
     if(cartao && c.cartao!==cartao) return;
+    if(ehDependenteCategoria(c.categoria)) return;
     cards[c.categoria]=(cards[c.categoria]||0)+Number(c.valor||0);
   });
   if(filtro==='cartao') return cards;
   const t={};
   Object.entries(r.categorias||{}).forEach(([k,v])=>{
-    if(/^albatroz$/i.test(k)) return;
+    if(/^albatroz$/i.test(k) || ehDependenteCategoria(k)) return;
+    t[k]=Number(v)-(filtro==='fixo'?(cards[k]||0):0);
+  });
+  return t;
+}
+
+function totaisRepasseDependentes(r,filtro,cartao){
+  const cards={};
+  r.compras.forEach(c=>{
+    if(cartao && c.cartao!==cartao) return;
+    if(!ehDependenteCategoria(c.categoria)) return;
+    cards[c.categoria]=(cards[c.categoria]||0)+Number(c.valor||0);
+  });
+  if(filtro==='cartao') return cards;
+  const t={};
+  Object.entries(r.categorias||{}).forEach(([k,v])=>{
+    if(!ehDependenteCategoria(k)) return;
     t[k]=Number(v)-(filtro==='fixo'?(cards[k]||0):0);
   });
   return t;
@@ -1406,16 +1474,17 @@ function categorias(r){
   comp.textContent=vt?vt.texto:'Sem comparação com o mês anterior.';
   comp.className='sub '+(vt?vt.cor:'');
 
-  const receita=somar((r.lista||[]).filter(x=>!ehSaida(x)));
+  const receita=somar((r.lista||[]).filter(x=>!ehSaida(x)&&!dependente(x)));
   const info=$('#infoReceita');
   info.hidden=base!=='receita';
   info.textContent=receita>0
-    ?'Receita lançada até agora: '+real(receita)+' · '+(total/receita*100).toFixed(0)+'% comprometida'
-    :'Sem receita lançada para este mês.';
+    ?'Receita própria lançada: '+real(receita)+' · '+(total/receita*100).toFixed(0)+'% comprometida'
+    :'Sem receita própria lançada para este mês.';
 
   const lista=$('#categoriasLista');
   lista.innerHTML='';
   const nomes=[...new Set([...Object.keys(agoraT),...Object.keys(antesT||{})])]
+    .filter(k=>!ehDependenteCategoria(k))
     .filter(k=>Math.abs(agoraT[k]||0)>0.004||Math.abs((antesT||{})[k]||0)>0.004)
     .sort((a,b)=>(agoraT[b]||0)-(agoraT[a]||0));
 
@@ -1448,7 +1517,52 @@ function categorias(r){
       ()=>{outrasAbertas=!outrasAbertas;categorias(resumoAtual);});
   }
   lista.appendChild(caixaB);
+
+  renderRepassesCategorias(r,filtroCat,cartao);
   if(catSel) detalheCategoria();
+}
+
+function renderRepassesCategorias(r,filtro,cartao){
+  const box=$('#repassesCategorias');
+  box.innerHTML='';
+  const repasses=totaisRepasseDependentes(r,filtro,cartao);
+  const antesRep=anterior?totaisRepasseDependentes(anterior,filtro,cartao):null;
+  const nomes=[...new Set([...Object.keys(repasses),...Object.keys(antesRep||{})])]
+    .filter(k=>Math.abs(repasses[k]||0)>0.004||Math.abs((antesRep||{})[k]||0)>0.004)
+    .sort((a,b)=>(repasses[b]||0)-(repasses[a]||0));
+
+  if(!nomes.length) return;
+
+  const totalRep=nomes.reduce((t,n)=>t+(repasses[n]||0),0);
+  const wrap=criar('section','repasses-box');
+  const head=criar('div','repasses-head');
+  const esq=criar('div');
+  esq.append(
+    criar('strong','','Repasses de dependentes'),
+    criar('small','','Conferência para quitar · fora do % das despesas')
+  );
+  head.append(esq,criar('span','money',real(totalRep)));
+  wrap.appendChild(head);
+
+  const lista=criar('div','repasses-lista');
+  nomes.forEach(nome=>{
+    const val=repasses[nome]||0;
+    const item=criar('button','repasse-item');
+    item.type='button';
+    const info=criar('div');
+    const sub=antesRep?variacao(val,antesRep[nome]||0).texto:'Toque para ver lançamentos';
+    info.append(criar('strong','',nome),criar('small','',sub));
+    item.append(
+      info,
+      criar('span','tag-sem-pct','sem %'),
+      criar('span','money',real(val))
+    );
+    item.onclick=()=>abrirCategoria(nome);
+    lista.appendChild(item);
+  });
+
+  wrap.appendChild(lista);
+  box.appendChild(wrap);
 }
 
 const icone=n=>[[/super|mercado/i,'🧺'],[/aliment|comida|lanche|restaur/i,'🍴'],
@@ -1491,17 +1605,25 @@ async function carregarHistorico(){
 function detalheCategoria(){
   const r=resumoAtual, nome=catSel, tela=$('#catDetalhe');
   const cartao=filtroCat==='cartao'?$('#catCartao').value:'';
-  const valor=totaisCategoria(r,filtroCat,cartao)[nome]||0;
+  const ehRep=ehDependenteCategoria(nome);
+  const mapaDet=ehRep?totaisRepasseDependentes(r,filtroCat,cartao):totaisCategoria(r,filtroCat,cartao);
+  const valor=mapaDet[nome]||0;
   tela.innerHTML='';
   const voltar=criar('button','iconbtn','‹');
   voltar.type='button';
   voltar.onclick=fecharCategoria;
-  tela.append(voltar,criar('h1','',nome),criar('div','sub',icone(nome)+' Total de gastos'),criar('div','amount',real(valor)));
+  tela.append(
+    voltar,
+    criar('h1','',nome),
+    criar('div','sub',icone(nome)+(ehRep?' Conferência de repasse (fora do %)':' Total de gastos')),
+    criar('div','amount',real(valor))
+  );
 
   const dados=seisMeses().map(d=>{
     const atual=d.getMonth()===Number($('#mes').value)&&d.getFullYear()===Number($('#ano').value);
     const x=atual?r:historico[d.getFullYear()+'-'+d.getMonth()];
-    return {d,atual,v:x?totaisCategoria(x,filtroCat,cartao)[nome]||0:null};
+    const mapaHist=x?(ehRep?totaisRepasseDependentes(x,filtroCat,cartao):totaisCategoria(x,filtroCat,cartao)):null;
+    return {d,atual,v:mapaHist?mapaHist[nome]||0:null};
   });
   const teto=Math.ceil(Math.max(1,...dados.map(x=>x.v||0))/400)*400;
   const graf=criar('div','grafico'), eixo=criar('div','eixo'), cols=criar('div','colunas');
@@ -1762,7 +1884,6 @@ function resumoNovo(r){
   const saldo=r.saldoAnterior+entrou+saiu+somar(recebidos.filter(x=>x.ok))-pagos;
   const faltaDinheiro=falta-saldo;
 
-  // 1) Alertas na LINHA ACIMA da barra de progresso
   if(r.pendentes&&r.pendentes.length){
     const al=criar('button','alerta-venc urgente');
     al.type='button';
@@ -1792,7 +1913,6 @@ function resumoNovo(r){
     tela.appendChild(al);
   }
 
-  // 2) Progresso (Falta pagar)
   const cardFalta=criar('div','resumo-card');
   const pct=pagos+falta>0?Math.round(pagos/(pagos+falta)*100):0;
   cardFalta.append(
@@ -1804,7 +1924,6 @@ function resumoNovo(r){
   cardFalta.append(barra,criar('div','sub',pct+'% das contas pagas'));
   tela.appendChild(cardFalta);
 
-  // 3) Saldo em conta / A receber / Falta dinheiro
   const cardSaldo=criar('div','resumo-card');
   const caixaSaldo=criar('div','saldo-box'+(saldo<0?' negativo':''));
   caixaSaldo.append(criar('span','','Saldo em conta'),criar('b','',real(saldo)));
@@ -1822,7 +1941,6 @@ function resumoNovo(r){
   cardSaldo.appendChild(lFaltaD);
   tela.appendChild(cardSaldo);
 
-  // Helper de tabela
   const antigos=(x,y)=>ordem(x.data)-ordem(y.data);
   const dia1='01/'+String(Number($('#mes').value)+1).padStart(2,'0')+'/'+$('#ano').value;
   const tabela=(corpo,itens,cor,total)=>{
@@ -1837,7 +1955,6 @@ function resumoNovo(r){
     lin('','Total',real(total),'tot');
   };
 
-  // 4) Grade 2×2 alinhada (iniciando recolhidos)
   const grade=criar('div','grade-resumo');
   const painelDetalhe=criar('div','card-mini-detalhe');
   painelDetalhe.hidden=true;
@@ -1879,7 +1996,6 @@ function resumoNovo(r){
     }
   }
 
-  // Card 1: Receitas
   cardExpansivel(
     'Receitas',
     r.saldoAnterior+entrou,
@@ -1894,7 +2010,6 @@ function resumoNovo(r){
     )
   );
 
-  // Card 2: Débitos
   cardExpansivel(
     'Débitos',
     saiu,
@@ -1904,7 +2019,6 @@ function resumoNovo(r){
     corpo=>tabela(corpo,saidas.slice().sort(antigos),'neg',saiu)
   );
 
-  // Card 3: Dependentes
   const totDep=somar(recebidos), jaDep=totDep-aReceber;
   const todosDepRecebidos=recebidos.length>0&&recebidos.every(x=>x.ok);
   cardExpansivel(
@@ -1923,7 +2037,6 @@ function resumoNovo(r){
     todosDepRecebidos
   );
 
-  // Card 4: Caixa Albatroz
   const aluguelAlb=somar((r.lista||[]).filter(x=>!ehSaida(x)&&noProprioMes(x)));
   const fixosAlb=somar(albatroz);
   const enviadosAlb=(r.lista||[]).filter(x=>ehSaida(x)&&noProprioMes(x));
@@ -1965,7 +2078,6 @@ function resumoNovo(r){
 
   grade.appendChild(painelDetalhe);
 
-  // Contas a pagar
   const cardContas=criar('div','resumo-card');
   cardContas.appendChild(criar('div','contas-titulo','Contas a pagar'));
 
