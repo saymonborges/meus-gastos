@@ -444,30 +444,62 @@ dialog h2{margin-top:0}
 }
 .falta-big.zero{color:var(--green)}
 .saldo-box{
-  background:#d9efe0;
-  border:1px solid #b5ddc2;
-  border-radius:14px;
-  padding:14px 16px;
+  background:linear-gradient(145deg,#e8f6ec,#f4fbf6);
+  border:1px solid #cfe6d5;
+  border-radius:16px;
+  padding:16px 18px;
   color:#155c3a;
-  margin-bottom:12px
+  margin-bottom:14px
 }
-.saldo-box span{display:block;font-size:15px;font-weight:800}
-.saldo-box b{display:block;font-size:36px;font-weight:900;margin-top:4px;font-variant-numeric:tabular-nums}
-.saldo-box.negativo{background:#fdecea;border-color:#f2c4c1;color:#8f2a23}
+.saldo-box span{
+  display:block;
+  font-size:13px;
+  font-weight:800;
+  text-transform:uppercase;
+  letter-spacing:.6px;
+  opacity:.85
+}
+.saldo-box b{
+  display:block;
+  font-size:34px;
+  font-weight:900;
+  margin-top:6px;
+  line-height:1.08;
+  font-variant-numeric:tabular-nums
+}
+.saldo-box.negativo{
+  background:linear-gradient(145deg,#fdecea,#fff6f5);
+  border-color:#f2c4c1;
+  color:#8f2a23
+}
 .linha-resumo{
   display:flex;
   justify-content:space-between;
-  align-items:baseline;
-  gap:10px;
-  padding:10px 2px;
-  font-size:15px
+  align-items:center;
+  gap:12px;
+  padding:11px 4px;
+  font-size:15px;
+  border-bottom:1px solid var(--line)
 }
-.linha-resumo b{font-variant-numeric:tabular-nums;white-space:nowrap}
+.linha-resumo span{color:#46574c;font-weight:650}
+.linha-resumo b{
+  font-size:16px;
+  font-weight:800;
+  font-variant-numeric:tabular-nums;
+  white-space:nowrap
+}
 .linha-resumo.duplo{
-  border-bottom:3px double #7c4d49;
-  padding-bottom:8px;
-  margin-top:4px;
+  border-bottom:0;
+  margin-top:10px;
+  padding:12px 14px;
+  border-radius:12px;
+  background:#fdf2f1;
+  border-left:4px solid var(--red);
   font-weight:800
+}
+.linha-resumo.duplo.ok{
+  background:#eaf5ed;
+  border-left-color:var(--green)
 }
 
 /* Grade 2x2 de cards expansíveis do Início */
@@ -1779,13 +1811,13 @@ function resumoNovo(r){
   cardSaldo.appendChild(caixaSaldo);
 
   const lRec=criar('div','linha-resumo');
-  lRec.append(criar('span','','A receber'),criar('b','',real(aReceber).replace('R$\u00a0','')));
+  lRec.append(criar('span','','A receber'),criar('b','',real(aReceber)));
   cardSaldo.appendChild(lRec);
 
-  const lFaltaD=criar('div','linha-resumo duplo');
+  const lFaltaD=criar('div','linha-resumo duplo'+(faltaDinheiro>0?'':' ok'));
   lFaltaD.append(
     criar('span',faltaDinheiro>0?'red':'green',faltaDinheiro>0?'Falta dinheiro':'Sobra prevista'),
-    criar('b',faltaDinheiro>0?'red':'green',real(Math.abs(faltaDinheiro)).replace('R$\u00a0',''))
+    criar('b',faltaDinheiro>0?'red':'green',real(Math.abs(faltaDinheiro)))
   );
   cardSaldo.appendChild(lFaltaD);
   tela.appendChild(cardSaldo);
