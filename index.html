@@ -318,6 +318,31 @@ input,select{
   font-size:13px;
   padding:4px 6px
 }
+.fixos-grupo{
+  background:#fff;
+  border:1px solid var(--line);
+  border-radius:18px;
+  overflow:hidden;
+  margin-bottom:14px;
+  box-shadow:0 3px 12px #243d2b12
+}
+.fixos-grupo-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:10px;
+  padding:13px 15px;
+  font-weight:800;
+  font-size:15px;
+  border-bottom:1px solid var(--line)
+}
+.fixos-grupo.recanto{border-left:6px solid #198754}
+.fixos-grupo.recanto .fixos-grupo-head{background:#eaf5ed;color:#176b43}
+.fixos-grupo.albatroz{border-left:6px solid #5376bd}
+.fixos-grupo.albatroz .fixos-grupo-head{background:#edf1fa;color:#365b9e}
+.fixos-grupo.outro{border-left:6px solid #748279}
+.fixos-grupo.outro .fixos-grupo-head{background:#f3f6f4;color:#3f5146}
+.fixos-grupo .rowitem:last-child{border-bottom:0}
 .card-accordion{
   background:#fff;
   border:1px solid var(--line);
@@ -1128,9 +1153,13 @@ function renderizarDetalheLocal(local){
   }
 
   const periodo = $('#ano').value+'-'+$('#mes').value;
-  const itens = (r.contas||[]).filter(c => c.bloco === local).map(c => {
+  const itens = (r.contas||[]).filter(c => String(c.bloco||'').trim().toLowerCase() === local.toLowerCase()).map(c => {
     const [chave, antiga] = chaves('fixo', periodo, c);
     return { ...c, chave, antiga, pago: marcado(r, chave, antiga) };
+  }).sort((a,b)=>{
+    const da=ordem(a.venc), db=ordem(b.venc);
+    if(da!==db) return da-db;
+    return String(a.descricao||a.nome||'').localeCompare(String(b.descricao||b.nome||''),'pt-BR');
   });
 
   box.innerHTML = '';
@@ -1162,37 +1191,55 @@ function renderizar(r){
   $('#totalFixos').textContent=real(r.fixos);
   ['#fixosLista','#cartoesLista','#categoriasLista'].forEach(s=>$(s).innerHTML='');
   ['Recanto','Albatroz'].forEach(local=>{
-    const itens = (r.contas||[]).filter(c=>c.bloco===local);
+    const itens = (r.contas||[]).filter(c=>String(c.bloco||'').trim().toLowerCase()===local.toLowerCase());
     $('#total'+local).textContent=real(somar(itens));
     const sub = $('#sub'+local);
     if(sub) sub.textContent = itens.length + (itens.length===1?' item':' itens') + ' · Toque para ver';
   });
   if(localAbertoFixos) renderizarDetalheLocal(localAbertoFixos);
 
-  if(!r.contas.length) vazio('#fixosLista','Nenhuma despesa fixa neste período.');
-  const porBloco=(a,b)=>{
-    const ordemBloco={Recanto:0,Albatroz:1};
-    const ba=ordemBloco[a.bloco]??9, bb=ordemBloco[b.bloco]??9;
-    if(ba!==bb) return ba-bb;
-    const da=ordem(a.venc), db=ordem(b.venc);
-    if(da!==db) return da-db;
-    return String(a.descricao||a.nome||'').localeCompare(String(b.descricao||b.nome||''),'pt-BR');
-  };
-  const gruposFixos=['Recanto','Albatroz'].concat(
-    [...new Set((r.contas||[]).map(c=>c.bloco).filter(b=>b!=='Recanto'&&b!=='Albatroz'))]
-  );
-  gruposFixos.forEach(blocoNome=>{
-    const itens=(r.contas||[]).filter(c=>c.bloco===blocoNome).sort(porBloco);
-    if(!itens.length) return;
-    const h=criar('h3','',blocoNome+' ('+itens.length+')');
-    h.style.cssText='margin:14px 2px 6px;font-size:15px;color:#3f5146';
-    $('#fixosLista').appendChild(h);
-    itens.forEach(c=>{
-      const titulo=c.descricao||c.nome;
-      const extraDesc=(c.descricao&&c.nome&&c.descricao.trim().toLowerCase()!==c.nome.trim().toLowerCase())?c.nome+' · ':'';
-      linha('#fixosLista',titulo,c.valor,extraDesc+c.bloco+' · Vencimento '+c.venc,'neg',c.ref);
+  const listaFixos = $('#fixosLista');
+  if(!r.contas.length){
+    vazio(listaFixos,'Nenhuma despesa fixa neste período.');
+  }else{
+    const porVencNome=(a,b)=>{
+      const da=ordem(a.venc), db=ordem(b.venc);
+      if(da!==db) return da-db;
+      return String(a.descricao||a.nome||'').localeCompare(String(b.descricao||b.nome||''),'pt-BR');
+    };
+    const normalizarBloco=b=>String(b||'').trim();
+    const outrosBlocos=[...new Set(
+      (r.contas||[])
+        .map(c=>normalizarBloco(c.bloco))
+        .filter(b=>b && !/^(recanto|albatroz)$/i.test(b))
+    )];
+
+    ['Recanto','Albatroz',...outrosBlocos].forEach(blocoNome=>{
+      const itens=(r.contas||[])
+        .filter(c=>normalizarBloco(c.bloco).toLowerCase()===blocoNome.toLowerCase())
+        .sort(porVencNome);
+      if(!itens.length) return;
+
+      const classeTema=/^recanto$/i.test(blocoNome)
+        ?'recanto'
+        :(/^albatroz$/i.test(blocoNome)?'albatroz':'outro');
+
+      const grupo=criar('section','fixos-grupo '+classeTema);
+      const head=criar('div','fixos-grupo-head');
+      head.append(
+        criar('span','',blocoNome+' ('+itens.length+')'),
+        criar('span','money',real(somar(itens)))
+      );
+      grupo.appendChild(head);
+
+      itens.forEach(c=>{
+        const titulo=c.descricao||c.nome;
+        const extraDesc=(c.descricao&&c.nome&&c.descricao.trim().toLowerCase()!==c.nome.trim().toLowerCase())?c.nome+' · ':'';
+        linha(grupo,titulo,c.valor,extraDesc+'Vencimento '+c.venc,'neg',c.ref);
+      });
+      listaFixos.appendChild(grupo);
     });
-  });
+  }
 
   resumoNovo(r);
 
