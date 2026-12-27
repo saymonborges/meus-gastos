@@ -1,4 +1,4 @@
-const CACHE_NAME = 'meus-gastos-v2';
+const CACHE_NAME = 'meus-gastos-v4';
 
 const APP_URL = new URL('./', self.registration.scope);
 
