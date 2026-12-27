@@ -1474,7 +1474,7 @@ function categorias(r){
   comp.textContent=vt?vt.texto:'Sem comparação com o mês anterior.';
   comp.className='sub '+(vt?vt.cor:'');
 
-  const receita=somar((r.lista||[]).filter(x=>!ehSaida(x)&&!dependente(x)));
+  const receita=somar((r.lista||[]).filter(x=>!ehSaida(x)&&!dependente(x)&&!noProprioMes(x)));
   const info=$('#infoReceita');
   info.hidden=base!=='receita';
   info.textContent=receita>0
@@ -1881,7 +1881,19 @@ function resumoNovo(r){
   const aReceber=somar(recebidos.filter(x=>!x.ok));
   const pagos=somar(fixos.filter(x=>x.pago))+cartoes.filter(c=>c.pago).reduce((t,c)=>t+c.total,0);
   const falta=somar(fixos.filter(x=>!x.pago))+cartoes.filter(c=>!c.pago).reduce((t,c)=>t+c.total,0);
-  const saldo=r.saldoAnterior+entrou+saiu+somar(recebidos.filter(x=>x.ok))-pagos;
+
+  // Albatroz: 1.100 entra na conta, despesas do Albatroz saem da conta conforme pagas;
+  // sobra (1.100 - despesas - Pix já enviado) é reserva de repasse para Leandro (não é dinheiro seu).
+  const aluguelAlb=somar((r.lista||[]).filter(x=>!ehSaida(x)&&noProprioMes(x)));
+  const fixosAlb=somar(albatroz);
+  const fixosAlbPagos=somar(albatroz.filter(c=>c.pago));
+  const enviadosAlb=(r.lista||[]).filter(x=>ehSaida(x)&&noProprioMes(x));
+  const enviadoAlb=Math.abs(somar(enviadosAlb));
+  const saldoAlb=Math.round((aluguelAlb-fixosAlb-enviadoAlb)*100)/100;
+  const reservaLeandro=separa?Math.max(0,saldoAlb):0;
+
+  const saldoBruto=r.saldoAnterior+entrou+saiu+somar(recebidos.filter(x=>x.ok))+(separa?(aluguelAlb-fixosAlbPagos):0)-pagos;
+  const saldo=Math.round((saldoBruto-reservaLeandro)*100)/100;
   const faltaDinheiro=falta-saldo;
 
   if(r.pendentes&&r.pendentes.length){
@@ -1932,6 +1944,12 @@ function resumoNovo(r){
   const lRec=criar('div','linha-resumo');
   lRec.append(criar('span','','A receber'),criar('b','',real(aReceber)));
   cardSaldo.appendChild(lRec);
+
+  if(reservaLeandro>0){
+    const lRep=criar('div','linha-resumo');
+    lRep.append(criar('span','','Repasse Leandro (reservado)'),criar('b','',real(reservaLeandro)));
+    cardSaldo.appendChild(lRep);
+  }
 
   const lFaltaD=criar('div','linha-resumo duplo'+(faltaDinheiro>0?'':' ok'));
   lFaltaD.append(
@@ -2037,18 +2055,12 @@ function resumoNovo(r){
     todosDepRecebidos
   );
 
-  const aluguelAlb=somar((r.lista||[]).filter(x=>!ehSaida(x)&&noProprioMes(x)));
-  const fixosAlb=somar(albatroz);
-  const enviadosAlb=(r.lista||[]).filter(x=>ehSaida(x)&&noProprioMes(x));
-  const enviadoAlb=Math.abs(somar(enviadosAlb));
-  const saldoAlb=Math.round((aluguelAlb-fixosAlb-enviadoAlb)*100)/100;
-
   cardExpansivel(
     'Caixa Albatroz',
     saldoAlb,
     saldoAlb<0?'red':'',
     'tema-albatroz',
-    'Saldo separado',
+    reservaLeandro>0?'Reservado p/ Leandro':'Saldo separado',
     corpo=>{
       const conta=criar('div','contabil');
       [['Aluguel recebido',aluguelAlb,''],
