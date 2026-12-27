@@ -1891,21 +1891,22 @@ function resumoNovo(r){
   const pagos=somar(fixos.filter(x=>x.pago))+cartoes.filter(c=>c.pago).reduce((t,c)=>t+c.total,0);
   const falta=somar(fixos.filter(x=>!x.pago))+cartoes.filter(c=>!c.pago).reduce((t,c)=>t+c.total,0);
 
-  // Albatroz: 1.100 entra na conta, despesas do Albatroz saem da conta conforme pagas;
-  // sobra (1.100 - despesas - Pix já enviado) é reserva de repasse para Leandro (não é dinheiro seu).
+  // Albatroz: entra o aluguel (ex.: R$ 1.100,00) na conta; despesas do Albatroz abatem conforme pagas.
+  // O valor do botão "Lançar Pix para Leandro" é a diferença (aluguel - despesas Albatroz - Pix já enviado),
+  // e o débito efetivo no saldo da conta ocorre quando o Pix é lançado como saída (noProprioMes).
   const aluguelAlb=somar((r.lista||[]).filter(x=>!ehSaida(x)&&noProprioMes(x)));
   const fixosAlb=somar(albatroz);
   const fixosAlbPagos=somar(albatroz.filter(c=>c.pago));
   const enviadosAlb=(r.lista||[]).filter(x=>ehSaida(x)&&noProprioMes(x));
   const enviadoAlb=Math.abs(somar(enviadosAlb));
-  const saldoAlb=Math.round((aluguelAlb-fixosAlb-enviadoAlb)*100)/100;
-  // Repasse Leandro reservado: 1.100 (ou aluguelAlb quando houver entrada) menos soma das despesas do Albatroz.
-  const baseAluguelAlb=aluguelAlb>0?aluguelAlb:1100;
-  const reservaLeandro=separa?Math.max(0,Math.round((baseAluguelAlb-fixosAlb)*100)/100):0;
+  const todosAlbatrozPagos=albatroz.length>0&&albatroz.every(c=>c.pago);
+  const diferencaLeandro=Math.max(0,Math.round((aluguelAlb-fixosAlb-enviadoAlb)*100)/100);
+  const saldoAlb=Math.round((aluguelAlb-fixosAlbPagos-enviadoAlb)*100)/100;
+  const reservaLeandro=separa?Math.max(0,Math.round((aluguelAlb-fixosAlb-enviadoAlb)*100)/100):0;
 
-  // Saldo real na conta: não desconta a reserva do Leandro do valor exibido em "Saldo em conta".
-  // As despesas do Albatroz descontam apenas quando pagas (fixosAlbPagos).
-  const saldoBruto=r.saldoAnterior+entrou+saiu+somar(recebidos.filter(x=>x.ok))-(separa?fixosAlbPagos:0)-pagos;
+  // Saldo real na conta: inclui o aluguel recebido (via r.lista), abate as despesas do Albatroz pagas
+  // e abate o Pix já enviado ao Leandro (que vem em saiu, pois noProprioMes está incluído em r.lista).
+  const saldoBruto=r.saldoAnterior+entrou+aluguelAlb+saiu+somar(recebidos.filter(x=>x.ok))-(separa?fixosAlbPagos:0)-pagos;
   const saldo=Math.round(saldoBruto*100)/100;
   const faltaDinheiro=falta-saldo;
 
@@ -2073,13 +2074,14 @@ function resumoNovo(r){
     saldoAlb,
     saldoAlb<0?'red':'',
     'tema-albatroz',
-    'Despesas '+real(fixosAlb)+' · Pix Leandro '+real(Math.max(0,saldoAlb)),
+    'Despesas '+real(fixosAlb)+' · Pix Leandro '+real(diferencaLeandro),
     corpo=>{
       const conta=criar('div','contabil');
-      [['Total de despesas ('+albatroz.length+')',fixosAlb,''],
-       ['Aluguel recebido',aluguelAlb,''],
+      [['Aluguel recebido',aluguelAlb,''],
+       ['(−) Total de despesas ('+albatroz.length+')',fixosAlb,''],
+       ['(−) Despesas já pagas',fixosAlbPagos,''],
        ['(−) Pix já enviado ao Leandro',enviadoAlb,'soma'],
-       ['Saldo Pix Leandro',saldoAlb,'destaque total']].forEach(([t,v,k])=>{
+       ['Diferença Pix Leandro',diferencaLeandro,'destaque total']].forEach(([t,v,k])=>{
         const d=criar('div','lanc '+k);
         d.append(criar('span','',t),criar('b','',real(v)));
         conta.appendChild(d);
@@ -2092,10 +2094,20 @@ function resumoNovo(r){
         caixaMarca(corpo.lastElementChild,c.pago,titulo,()=>alternar(c.chave,c.antiga));
       });
       enviadosAlb.forEach(x=>linha(corpo,x.descricao,x.valor,'Enviado em '+x.data,'neg',x.ref));
-      if(aluguelAlb&&saldoAlb>0){
-        const b=criar('button','primarybtn','Lançar Pix para Leandro');
+      if(aluguelAlb>0&&diferencaLeandro>0){
+        const b=criar('button','primarybtn');
         b.type='button';
-        b.onclick=()=>pixLeandro(saldoAlb);
+        if(todosAlbatrozPagos){
+          b.textContent='Fazer Pix Leandro ('+real(diferencaLeandro)+')';
+          b.onclick=()=>pixLeandro(diferencaLeandro);
+        }else{
+          const faltamAlb=albatroz.filter(c=>!c.pago).length;
+          b.textContent='🔒 Fazer Pix Leandro ('+real(diferencaLeandro)+') — falta pagar '+faltamAlb+' '+(faltamAlb===1?'conta':'contas')+' Albatroz';
+          b.disabled=true;
+          b.style.background='#cfd6d1';
+          b.style.color='#55625a';
+          b.style.cursor='not-allowed';
+        }
         corpo.appendChild(b);
       }
     }
