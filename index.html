@@ -1733,7 +1733,12 @@ async function alternar(chave,antiga){
   if(velhaPaga) delete r.pagos[antiga];
 
   if(novo) r.pagos[chave]=true;
-  else delete r.pagos[chave];
+  else{
+    delete r.pagos[chave];
+    if(antiga) delete r.pagos[antiga];
+    if(marcas[chave]){ delete marcas[chave]; guardarMarcas(); }
+    if(antiga&&marcas[antiga]){ delete marcas[antiga]; guardarMarcas(); }
+  }
   resumoNovo(r);
   if(localAbertoFixos) renderizarDetalheLocal(localAbertoFixos);
   aviso('Salvando na planilha...');
@@ -1742,6 +1747,8 @@ async function alternar(chave,antiga){
     await gravarBaixa(chave,novo);
     await limparAntiga(chave);
     if(velhaPaga){ await gravarBaixa(antiga,false); await limparAntiga(antiga); }
+    if(!novo&&antiga&&antiga!==chave){ await gravarBaixa(antiga,false); await limparAntiga(antiga); }
+    memoria.clear();
     aviso('Salvo na planilha.', false, 1800);
   }catch(e){
     if(anteriorPago) r.pagos[chave]=true;
