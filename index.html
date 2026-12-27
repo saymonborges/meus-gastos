@@ -469,6 +469,61 @@ dialog h2{margin-top:0}
   margin-top:4px;
   font-weight:800
 }
+
+/* Grade 2x2 de cards expansíveis do Início */
+.grade-resumo{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+  margin-bottom:14px
+}
+.card-mini{
+  background:#fff;
+  border:1px solid var(--line);
+  border-radius:18px;
+  padding:15px 14px;
+  text-align:left;
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  min-height:112px;
+  min-width:0;
+  box-shadow:0 3px 12px #243d2b12;
+  transition:transform .12s ease,box-shadow .12s ease
+}
+.card-mini:active{transform:scale(.98)}
+.card-mini.aberto{outline:2px solid var(--cor,var(--green))}
+.card-mini.tema-saymon{--cor:#0f8b8d;border-left:5px solid #0f8b8d;background:#f3fbfb}
+.card-mini.tema-debito{--cor:#c93b35;border-left:5px solid #c93b35;background:#fdf6f6}
+.card-mini.tema-dep{--cor:#7a52b3;border-left:5px solid #7a52b3;background:#f7f3fc}
+.card-mini.tema-dep.completo{--cor:#2f6b4f;border-left-color:#2f6b4f;background:#d9efe0}
+.card-mini.tema-albatroz{--cor:#5376bd;border-left:5px solid #5376bd;background:#edf1fa}
+.card-mini-titulo{
+  font-size:15px;
+  font-weight:800;
+  color:#2b3a31
+}
+.card-mini-valor{
+  font-size:clamp(17px,5vw,22px);
+  font-weight:900;
+  margin:8px 0 6px;
+  white-space:nowrap;
+  font-variant-numeric:tabular-nums
+}
+.card-mini-sub{
+  font-size:12px;
+  color:var(--muted);
+  line-height:1.25
+}
+.card-mini-detalhe{
+  grid-column:1/-1;
+  background:#fff;
+  border:1px solid var(--line);
+  border-radius:16px;
+  overflow:hidden;
+  box-shadow:0 3px 12px #243d2b12
+}
+
 .contabil .lanc{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:8px 0;font-size:14px;color:var(--muted)}
 .contabil b{font-weight:600;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
 .contabil .destaque{font-size:16px;font-weight:800;color:var(--text)}
@@ -530,25 +585,6 @@ button.pagar{
 }
 button.pagar.feito{background:#2f6b4f;color:#fff}
 
-.albatroz-box{
-  background:#e9effb;
-  border:1px solid #cbd7f0;
-  border-radius:16px;
-  overflow:hidden;
-  margin-top:14px
-}
-.albatroz-box summary{
-  list-style:none;
-  cursor:pointer;
-  padding:15px 16px;
-  font-weight:800;
-  color:#2b4c8c;
-  display:flex;
-  justify-content:space-between;
-  align-items:center
-}
-.albatroz-box summary::-webkit-details-marker{display:none}
-
 .alerta-venc{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px;padding:10px 14px;border:1px solid #e3c56f;border-left-width:5px;border-radius:10px;background:#fdf6dc;color:#6b5310;font-size:14px;font-weight:600}
 .alerta-venc.urgente{border-color:#d64b42;background:#fdecea;color:#8f2a23}
 
@@ -572,7 +608,6 @@ button.pagar.feito{background:#2f6b4f;color:#fff}
 .razao .rowitem .name::after{content:none}
 .razao-total{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:0 12px;padding:10px 0 6px;font-weight:800;border-bottom:3px double var(--muted)}
 .razao-total b{font-size:18px;color:#d64b42;white-space:nowrap;font-variant-numeric:tabular-nums}
-.card-accordion.tema-dep.completo{background:#d9efe0;--cor:#2f6b4f}
 #formEditar .primarybtn{margin-top:10px;padding:12px;border-radius:9px;border:1px solid #cbd6ce;background:#fff;color:#3f5146;font-weight:650}
 #formEditar button[type=submit]{margin-top:20px;background:#2f6b4f;border-color:#2f6b4f;color:#fff}
 #formEditar .primarybtn.perigo{color:#a8403b;border-color:#e6c4c2}
@@ -1061,9 +1096,11 @@ const recentes=(a,b)=>ordem(b.data)-ordem(a.data);
 const dependente=x=>/cr[ée]dito\s+(pai|andre)/i.test(x.categoria||'')||/fatura\s+(pai|andre)/i.test(x.descricao||'');
 const noProprioMes=x=>ordem(x.data)>=20270101&&(ehSaida(x)?/leandro/i.test(x.descricao||''):/aluguel/i.test((x.descricao||'')+' '+(x.categoria||'')));
 const ehSaida=x=>/d[ée]bito|sa[ií]da/i.test(x.categoria||'');
+const caixaAlbatroz=x=>Number($('#ano').value)>=2027&&noProprioMes(x);
 const grupos=r=>[
-  {titulo:'Recebido Saymon',tema:'tema-saymon',itens:(r.lista||[]).filter(x=>!dependente(x)&&!ehSaida(x))},
-  {titulo:'Recebido Dependentes',tema:'tema-dep',itens:(r.lista||[]).filter(dependente)}
+  {titulo:'Recebido Saymon',tema:'tema-saymon',itens:(r.lista||[]).filter(x=>!dependente(x)&&!ehSaida(x)&&!caixaAlbatroz(x))},
+  {titulo:'Recebido Dependentes',tema:'tema-dep',itens:(r.lista||[]).filter(dependente)},
+  {titulo:'Caixa Albatroz',tema:'tema-albatroz',itens:(r.lista||[]).filter(x=>!dependente(x)&&!ehSaida(x)&&caixaAlbatroz(x))}
 ];
 const vencimento=c=>'Vencimento: '+c.dia+'/'+String(Number($('#mes').value)+1).padStart(2,'0')+'/'+$('#ano').value;
 
@@ -1473,7 +1510,7 @@ function detalheCategoria(){
 /* =========================================================
    BAIXAS DIRETAS NA PLANILHA (SINCRONIZADO EM TODOS APARELHOS)
    ========================================================= */
-const abertos=new Set(['Receitas','Saídas · Débitos']);
+const abertos=new Set();
 let fixosAberto=false;
 const cartoesAbertos=new Set();
 
@@ -1589,22 +1626,6 @@ async function alternarCartao(c){
   }
 }
 
-function bloco(titulo,valor,tema,legenda){
-  const d=criar('details','card-accordion'+(tema?' tema '+tema:''));
-  d.open=abertos.has(titulo);
-  d.ontoggle=()=>d.open?abertos.add(titulo):abertos.delete(titulo);
-  const s=criar('summary');
-  const info=criar('div','card-info');
-  info.appendChild(criar('strong','',titulo));
-  porSelo(info.firstChild,titulo);
-  if(legenda) info.appendChild(criar('small','',legenda));
-  s.append(info,criar('span','money',real(valor)),criar('span','card-arrow','⌄'));
-  const corpo=criar('div','card-details');
-  d.append(s,corpo);
-  $('#resumoNovo').appendChild(d);
-  return corpo;
-}
-
 function caixaMarca(row,feito,rotulo,acao,fazer='Pagar',pronto='✓ Pago'){
   const b=criar('button','pagar'+(feito?' feito':''),feito?pronto:fazer);
   b.type='button';
@@ -1709,41 +1730,16 @@ function resumoNovo(r){
   const saldo=r.saldoAnterior+entrou+saiu+somar(recebidos.filter(x=>x.ok))-pagos;
   const faltaDinheiro=falta-saldo;
 
-  const cardFalta=criar('div','resumo-card');
-  const pct=pagos+falta>0?Math.round(pagos/(pagos+falta)*100):0;
-  cardFalta.append(
-    criar('div','label','Falta pagar'),
-    criar('div','falta-big'+(falta<=0.004?' zero':''),real(falta))
-  );
-  const barra=criar('div','progress');
-  barra.appendChild(criar('i')).style.width=pct+'%';
-  cardFalta.append(barra,criar('div','sub',pct+'% das contas pagas'));
-  tela.appendChild(cardFalta);
-
-  const cardSaldo=criar('div','resumo-card');
-  const caixaSaldo=criar('div','saldo-box'+(saldo<0?' negativo':''));
-  caixaSaldo.append(criar('span','','Saldo em conta'),criar('b','',real(saldo)));
-  cardSaldo.appendChild(caixaSaldo);
-
-  const lRec=criar('div','linha-resumo');
-  lRec.append(criar('span','','A receber'),criar('b','',real(aReceber).replace('R$\u00a0','')));
-  cardSaldo.appendChild(lRec);
-
-  const lFaltaD=criar('div','linha-resumo duplo');
-  lFaltaD.append(
-    criar('span',faltaDinheiro>0?'red':'green',faltaDinheiro>0?'Falta dinheiro':'Sobra prevista'),
-    criar('b',faltaDinheiro>0?'red':'green',real(Math.abs(faltaDinheiro)).replace('R$\u00a0',''))
-  );
-  cardSaldo.appendChild(lFaltaD);
-  tela.appendChild(cardSaldo);
-
+  // 1) Alertas na LINHA ACIMA da barra de progresso
   if(r.pendentes&&r.pendentes.length){
     const al=criar('button','alerta-venc urgente');
     al.type='button';
     al.style.width='100%';
     al.style.textAlign='left';
-    al.append(criar('span','','Pendente do mês anterior: '+r.pendentes.map(x=>x.nome).join(', ')+' · toque para ver'),
-      criar('b','',real(somar(r.pendentes))));
+    al.append(
+      criar('span','','Pendente do mês anterior: '+r.pendentes.map(x=>x.nome).join(', ')+' · toque para ver'),
+      criar('b','',real(somar(r.pendentes)))
+    );
     al.onclick=()=>mudarMes(-1);
     tela.appendChild(al);
   }
@@ -1764,6 +1760,37 @@ function resumoNovo(r){
     tela.appendChild(al);
   }
 
+  // 2) Progresso (Falta pagar)
+  const cardFalta=criar('div','resumo-card');
+  const pct=pagos+falta>0?Math.round(pagos/(pagos+falta)*100):0;
+  cardFalta.append(
+    criar('div','label','Falta pagar'),
+    criar('div','falta-big'+(falta<=0.004?' zero':''),real(falta))
+  );
+  const barra=criar('div','progress');
+  barra.appendChild(criar('i')).style.width=pct+'%';
+  cardFalta.append(barra,criar('div','sub',pct+'% das contas pagas'));
+  tela.appendChild(cardFalta);
+
+  // 3) Saldo em conta / A receber / Falta dinheiro
+  const cardSaldo=criar('div','resumo-card');
+  const caixaSaldo=criar('div','saldo-box'+(saldo<0?' negativo':''));
+  caixaSaldo.append(criar('span','','Saldo em conta'),criar('b','',real(saldo)));
+  cardSaldo.appendChild(caixaSaldo);
+
+  const lRec=criar('div','linha-resumo');
+  lRec.append(criar('span','','A receber'),criar('b','',real(aReceber).replace('R$\u00a0','')));
+  cardSaldo.appendChild(lRec);
+
+  const lFaltaD=criar('div','linha-resumo duplo');
+  lFaltaD.append(
+    criar('span',faltaDinheiro>0?'red':'green',faltaDinheiro>0?'Falta dinheiro':'Sobra prevista'),
+    criar('b',faltaDinheiro>0?'red':'green',real(Math.abs(faltaDinheiro)).replace('R$\u00a0',''))
+  );
+  cardSaldo.appendChild(lFaltaD);
+  tela.appendChild(cardSaldo);
+
+  // Helper de tabela
   const antigos=(x,y)=>ordem(x.data)-ordem(y.data);
   const dia1='01/'+String(Number($('#mes').value)+1).padStart(2,'0')+'/'+$('#ano').value;
   const tabela=(corpo,itens,cor,total)=>{
@@ -1778,20 +1805,135 @@ function resumoNovo(r){
     lin('','Total',real(total),'tot');
   };
 
-  let corpo=bloco('Receitas',r.saldoAnterior+entrou,'tema-saymon','Saldo anterior + entradas do mês');
-  tabela(corpo,(r.saldoAnterior?[{data:dia1,descricao:'Saldo mês anterior',valor:r.saldoAnterior}]:[]).concat(meus.slice().sort(antigos)),'pos',r.saldoAnterior+entrou);
+  // 4) Grade 2×2 alinhada (iniciando recolhidos)
+  const grade=criar('div','grade-resumo');
+  const painelDetalhe=criar('div','card-mini-detalhe');
+  painelDetalhe.hidden=true;
+  tela.appendChild(grade);
 
-  corpo=bloco('Saídas · Débitos',saiu,'','Saíram do saldo');
-  tabela(corpo,saidas.slice().sort(antigos),'neg',saiu);
+  function cardExpansivel(titulo,valor,corVal,tema,legenda,renderCorpo,completo=false){
+    const btn=criar('button','card-mini'+(tema?' '+tema:'')+(completo?' completo':''));
+    btn.type='button';
+    btn.classList.toggle('aberto',abertos.has(titulo));
+    btn.append(
+      criar('div','card-mini-titulo',titulo),
+      criar('div','card-mini-valor '+(corVal||''),real(valor)),
+      criar('div','card-mini-sub',legenda)
+    );
+    btn.onclick=()=>{
+      const estavaAberto=abertos.has(titulo);
+      abertos.clear();
+      grade.querySelectorAll('.card-mini').forEach(x=>x.classList.remove('aberto'));
+      painelDetalhe.innerHTML='';
+      if(!estavaAberto){
+        abertos.add(titulo);
+        btn.classList.add('aberto');
+        const corpo=criar('div','card-details');
+        renderCorpo(corpo);
+        painelDetalhe.appendChild(corpo);
+        painelDetalhe.hidden=false;
+      }else{
+        painelDetalhe.hidden=true;
+      }
+    };
+    grade.appendChild(btn);
 
+    if(abertos.has(titulo)){
+      painelDetalhe.innerHTML='';
+      const corpo=criar('div','card-details');
+      renderCorpo(corpo);
+      painelDetalhe.appendChild(corpo);
+      painelDetalhe.hidden=false;
+    }
+  }
+
+  // Card 1: Receitas
+  cardExpansivel(
+    'Receitas',
+    r.saldoAnterior+entrou,
+    'green',
+    'tema-saymon',
+    'Saldo anterior + entradas',
+    corpo=>tabela(
+      corpo,
+      (r.saldoAnterior?[{data:dia1,descricao:'Saldo mês anterior',valor:r.saldoAnterior}]:[]).concat(meus.slice().sort(antigos)),
+      'pos',
+      r.saldoAnterior+entrou
+    )
+  );
+
+  // Card 2: Débitos
+  cardExpansivel(
+    'Débitos',
+    saiu,
+    saiu!==0?'red':'',
+    'tema-debito',
+    'Saíram do saldo',
+    corpo=>tabela(corpo,saidas.slice().sort(antigos),'neg',saiu)
+  );
+
+  // Card 3: Dependentes
   const totDep=somar(recebidos), jaDep=totDep-aReceber;
-  corpo=bloco('Dependentes',totDep,'tema-dep',jaDep?'✓ Recebido '+real(jaDep)+' de '+real(totDep):'A receber '+real(aReceber));
-  if(recebidos.length&&recebidos.every(x=>x.ok)) corpo.parentElement.classList.add('completo');
-  recebidos.forEach(x=>{
-    linha(corpo,x.descricao,x.valor,x.data+(x.ok?' · ✓ Recebido':' · Previsto'),x.ok?'pos':'neg',x.ref);
-    caixaMarca(corpo.lastElementChild,x.ok,x.descricao,()=>alternar(x.chave,x.antiga),'Receber','✓ Recebido');
-  });
+  const todosDepRecebidos=recebidos.length>0&&recebidos.every(x=>x.ok);
+  cardExpansivel(
+    'Dependentes',
+    totDep,
+    '',
+    'tema-dep',
+    jaDep?'✓ Recebido '+real(jaDep):'A receber '+real(aReceber),
+    corpo=>{
+      if(!recebidos.length){ vazio(corpo,'Nenhum lançamento de dependente neste mês.'); return; }
+      recebidos.forEach(x=>{
+        linha(corpo,x.descricao,x.valor,x.data+(x.ok?' · ✓ Recebido':' · Previsto'),x.ok?'pos':'neg',x.ref);
+        caixaMarca(corpo.lastElementChild,x.ok,x.descricao,()=>alternar(x.chave,x.antiga),'Receber','✓ Recebido');
+      });
+    },
+    todosDepRecebidos
+  );
 
+  // Card 4: Caixa Albatroz
+  const aluguelAlb=somar((r.lista||[]).filter(x=>!ehSaida(x)&&noProprioMes(x)));
+  const fixosAlb=somar(albatroz);
+  const enviadosAlb=(r.lista||[]).filter(x=>ehSaida(x)&&noProprioMes(x));
+  const enviadoAlb=Math.abs(somar(enviadosAlb));
+  const saldoAlb=Math.round((aluguelAlb-fixosAlb-enviadoAlb)*100)/100;
+
+  cardExpansivel(
+    'Caixa Albatroz',
+    saldoAlb,
+    saldoAlb<0?'red':'',
+    'tema-albatroz',
+    'Saldo separado',
+    corpo=>{
+      const conta=criar('div','contabil');
+      [['Aluguel recebido',aluguelAlb,''],
+       ['(−) Fixos Albatroz ('+albatroz.length+')',fixosAlb,''],
+       ['(−) Pix já enviado ao Leandro',enviadoAlb,'soma'],
+       ['Saldo para Leandro',saldoAlb,'destaque total']].forEach(([t,v,k])=>{
+        const d=criar('div','lanc '+k);
+        d.append(criar('span','',t),criar('b','',real(v)));
+        conta.appendChild(d);
+      });
+      corpo.appendChild(conta);
+      albatroz.forEach(c=>{
+        const titulo=c.descricao||c.nome;
+        const extraDesc=(c.descricao&&c.nome&&c.descricao.trim().toLowerCase()!==c.nome.trim().toLowerCase())?c.nome+' · ':'';
+        linha(corpo,titulo,c.valor,extraDesc+(c.pago?'✓ Pago · venc. ':'Vence ')+c.venc,c.pago?'pos':'neg',c.ref);
+        caixaMarca(corpo.lastElementChild,c.pago,titulo,()=>alternar(c.chave,c.antiga));
+      });
+      enviadosAlb.forEach(x=>linha(corpo,x.descricao,x.valor,'Enviado em '+x.data,'neg',x.ref));
+      if(aluguelAlb&&saldoAlb>0){
+        const b=criar('button','primarybtn','Lançar Pix para Leandro');
+        b.type='button';
+        b.onclick=()=>pixLeandro(saldoAlb);
+        corpo.appendChild(b);
+      }
+    }
+  );
+
+  grade.appendChild(painelDetalhe);
+
+  // Contas a pagar
   const cardContas=criar('div','resumo-card');
   cardContas.appendChild(criar('div','contas-titulo','Contas a pagar'));
 
@@ -1881,56 +2023,6 @@ function resumoNovo(r){
   itemFixos.append(toggleFixos,btnFixos);
   cardContas.append(itemFixos,detFixos);
   tela.appendChild(cardContas);
-
-  blocoAluguel(r,albatroz);
-}
-
-function blocoAluguel(r,contas){
-  if(Number($('#ano').value)<2027) return;
-  const aluguel=somar((r.lista||[]).filter(x=>!ehSaida(x)&&noProprioMes(x)));
-  const fixos=somar(contas);
-  const enviados=(r.lista||[]).filter(x=>ehSaida(x)&&noProprioMes(x));
-  const enviado=Math.abs(somar(enviados));
-  const saldo=Math.round((aluguel-fixos-enviado)*100)/100;
-
-  const box=criar('details','albatroz-box');
-  box.open=abertos.has('Albatroz');
-  box.ontoggle=()=>box.open?abertos.add('Albatroz'):abertos.delete('Albatroz');
-
-  const sum=criar('summary');
-  sum.append(
-    criar('span','','🏠 Albatroz · caixa separado · '+real(saldo).replace('R$\u00a0','')),
-    criar('span','','⌄')
-  );
-  const corpo=criar('div','card-details');
-
-  const conta=criar('div','contabil');
-  [['Aluguel recebido',aluguel,''],
-   ['(−) Fixos Albatroz ('+contas.length+')',fixos,''],
-   ['(−) Pix já enviado ao Leandro',enviado,'soma'],
-   ['Saldo para Leandro',saldo,'destaque total']].forEach(([t,v,k])=>{
-    const d=criar('div','lanc '+k);
-    d.append(criar('span','',t),criar('b','',real(v)));
-    conta.appendChild(d);
-  });
-  corpo.appendChild(conta);
-
-  contas.forEach(c=>{
-    const titulo=c.descricao||c.nome;
-    const extraDesc=(c.descricao&&c.nome&&c.descricao.trim().toLowerCase()!==c.nome.trim().toLowerCase())?c.nome+' · ':'';
-    linha(corpo,titulo,c.valor,extraDesc+(c.pago?'✓ Pago · venc. ':'Vence ')+c.venc,c.pago?'pos':'neg',c.ref);
-    caixaMarca(corpo.lastElementChild,c.pago,titulo,()=>alternar(c.chave,c.antiga));
-  });
-  enviados.forEach(x=>linha(corpo,x.descricao,x.valor,'Enviado em '+x.data,'neg',x.ref));
-
-  if(aluguel&&saldo>0){
-    const b=criar('button','primarybtn','Lançar Pix para Leandro');
-    b.type='button';
-    b.onclick=()=>pixLeandro(saldo);
-    corpo.appendChild(b);
-  }
-  box.append(sum,corpo);
-  $('#resumoNovo').appendChild(box);
 }
 
 function pixLeandro(valor){
@@ -1967,6 +2059,7 @@ function transacoes(r){
 
   if(filtroAtual==='receita'){
     grupos(r).forEach(g=>{
+      if(g.titulo==='Caixa Albatroz' && !g.itens.length) return;
       lista.appendChild(criar('h2','',g.titulo));
       const itens=g.itens.filter(x=>achou(x.descricao,x.data+' '+x.categoria));
       if(!itens.length) vazio(lista,'Nenhum valor neste grupo.');
