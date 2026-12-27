@@ -1088,6 +1088,14 @@ function porSelo(el,texto){
   el.prepend(s);
 }
 
+function detalheCompra(c,buscaCartao){
+  const partes=[c.data];
+  if(c.categoria) partes.push(c.categoria);
+  if(c.cartao && (!buscaCartao || !buscaCartao.test(c.cartao))) partes.push(c.cartao);
+  if(c.obs || c.observacao) partes.push(c.obs || c.observacao);
+  return partes.filter(Boolean).join(' · ');
+}
+
 function linha(alvo,nome,valor,detalhe,cor,ref){
   const d=criar('div','rowitem');
   const id=(nome+' '+(detalhe||'')).toLowerCase();
@@ -1260,7 +1268,7 @@ function renderizar(r){
     const detalhes=criar('div','card-details');
     if(!itens.length) vazio(detalhes,'Nenhuma compra neste cartão.');
     if(r.pagos[n]) info.appendChild(criar('small','pos','✓ Fatura paga'));
-    itens.forEach(c=>linha(detalhes,c.nome,c.valor,c.data,'neg',c.ref));
+    itens.forEach(c=>linha(detalhes,c.nome,c.valor,detalheCompra(c,banco&&banco.busca),'neg',c.ref));
     if(itens.length) fecharRazao(detalhes,'Total da fatura',r.cartoes[n]);
     wrap.append(resumo,detalhes);
     $('#cartoesLista').appendChild(wrap);
@@ -1448,7 +1456,7 @@ function detalheCategoria(){
   const itens=[];
   if(filtroCat!=='fixo'){
     r.compras.filter(c=>c.categoria===nome&&(!cartao||c.cartao===cartao)).sort(recentes)
-      .forEach(c=>itens.push([c.nome,c.valor,c.data+' · '+c.cartao,c.ref]));
+      .forEach(c=>itens.push([c.nome,c.valor,detalheCompra(c),c.ref]));
   }
   if(filtroCat!=='cartao'){
     r.contas.filter(c=>c.bloco===nome||c.nome===nome||c.descricao===nome)
@@ -1804,7 +1812,7 @@ function resumoNovo(r){
     detalhes.hidden=!cartoesAbertos.has(c.nome);
     const comprasCartao=r.compras.filter(x=>c.busca.test(x.cartao)).sort(recentes);
     if(!comprasCartao.length) vazio(detalhes,'Sem compras neste cartão.');
-    comprasCartao.forEach(x=>linha(detalhes,x.nome,x.valor,x.data,'neg',x.ref));
+    comprasCartao.forEach(x=>linha(detalhes,x.nome,x.valor,detalheCompra(x,c.busca),'neg',x.ref));
 
     toggle.onclick=()=>{
       detalhes.hidden=!detalhes.hidden;
@@ -1969,7 +1977,7 @@ function transacoes(r){
   }
 
   const todas=[
-    ...r.compras.map(c=>({tipo:'cartao',ref:c.ref,nome:c.nome,valor:c.valor,data:c.data,detalhe:c.data+' · '+c.categoria+' · '+c.cartao})),
+    ...r.compras.map(c=>({tipo:'cartao',ref:c.ref,nome:c.nome,valor:c.valor,data:c.data,detalhe:detalheCompra(c)})),
     ...r.contas.map(c=>{
       const titulo=c.descricao||c.nome;
       const extraDesc=(c.descricao&&c.nome&&c.descricao.trim().toLowerCase()!==c.nome.trim().toLowerCase())?c.nome+' · ':'';
