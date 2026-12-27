@@ -1726,7 +1726,7 @@ function resumoNovo(r){
   cardSaldo.appendChild(caixaSaldo);
 
   const lRec=criar('div','linha-resumo');
-  lRec.append(criar('span','','A receber (ainda não entrou)'),criar('b','',real(aReceber).replace('R$\u00a0','')));
+  lRec.append(criar('span','','A receber'),criar('b','',real(aReceber).replace('R$\u00a0','')));
   cardSaldo.appendChild(lRec);
 
   const lFaltaD=criar('div','linha-resumo duplo');
