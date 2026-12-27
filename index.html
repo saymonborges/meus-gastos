@@ -1116,8 +1116,10 @@ async function carregar(){
       fixos:Number(resposta.fixos||0)
     };
 
-    const doMes=(dep,prox)=>((dep&&dep.lista)||[]).filter(dependente)
-      .concat(((prox&&prox.lista)||[]).filter(x=>!dependente(x)));
+    // Dependentes e lançamentos do próprio mês (Aluguel Albatroz / Pix Leandro)
+    // vêm do mês selecionado (dep). Demais receitas/saídas vêm de prox.
+    const doMes=(dep,prox)=>((dep&&dep.lista)||[]).filter(x=>dependente(x)||noProprioMes(x))
+      .concat(((prox&&prox.lista)||[]).filter(x=>!dependente(x)&&!noProprioMes(x)));
     r.lista=doMes(resposta,seguinte);
     r.receitas=somar(r.lista);
 
