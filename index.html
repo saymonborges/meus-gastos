@@ -1890,9 +1890,12 @@ function resumoNovo(r){
   const enviadosAlb=(r.lista||[]).filter(x=>ehSaida(x)&&noProprioMes(x));
   const enviadoAlb=Math.abs(somar(enviadosAlb));
   const saldoAlb=Math.round((aluguelAlb-fixosAlb-enviadoAlb)*100)/100;
-  const reservaLeandro=separa?Math.max(0,saldoAlb):0;
+  // Entrada do aluguel nao entra mais na reservaLeandro; repasse fica baseado apenas nas despesas pagas vs. Pix enviado.
+  const reservaLeandro=separa?Math.max(0,Math.round((fixosAlbPagos-enviadoAlb)*100)/100):0;
 
-  const saldoBruto=r.saldoAnterior+entrou+saiu+somar(recebidos.filter(x=>x.ok))+(separa?(aluguelAlb-fixosAlbPagos):0)-pagos;
+  // Conta do Albatroz paga baixa do Saldo em conta independente da entrada do aluguel;
+  // reservaLeandro fica separada sem incluir a entrada do aluguel.
+  const saldoBruto=r.saldoAnterior+entrou+saiu+somar(recebidos.filter(x=>x.ok))-(separa?fixosAlbPagos:0)-pagos;
   const saldo=Math.round((saldoBruto-reservaLeandro)*100)/100;
   const faltaDinheiro=falta-saldo;
 
@@ -2060,13 +2063,13 @@ function resumoNovo(r){
     saldoAlb,
     saldoAlb<0?'red':'',
     'tema-albatroz',
-    reservaLeandro>0?'Reservado p/ Leandro':'Saldo separado',
+    'Despesas '+real(fixosAlb)+' · Pix Leandro '+real(Math.max(0,saldoAlb)),
     corpo=>{
       const conta=criar('div','contabil');
-      [['Aluguel recebido',aluguelAlb,''],
-       ['(−) Fixos Albatroz ('+albatroz.length+')',fixosAlb,''],
+      [['Total de despesas ('+albatroz.length+')',fixosAlb,''],
+       ['Aluguel recebido',aluguelAlb,''],
        ['(−) Pix já enviado ao Leandro',enviadoAlb,'soma'],
-       ['Saldo para Leandro',saldoAlb,'destaque total']].forEach(([t,v,k])=>{
+       ['Saldo Pix Leandro',saldoAlb,'destaque total']].forEach(([t,v,k])=>{
         const d=criar('div','lanc '+k);
         d.append(criar('span','',t),criar('b','',real(v)));
         conta.appendChild(d);
