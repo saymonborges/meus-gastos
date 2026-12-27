@@ -695,7 +695,6 @@ button.pagar.feito{background:#2f6b4f;color:#fff}
 #formEditar #cancelarEdicao{border:0;background:transparent;color:var(--muted);border-top:1px solid var(--line);border-radius:0;margin-top:14px}
 </style>
 </head>
-
 <body>
 <div class="app">
 
@@ -1053,7 +1052,6 @@ function preencherSelect(el,lista){
   el.add(new Option('Selecione',''));
   (lista||[]).forEach(v=>el.add(new Option(v,v)));
 }
-
 async function carregarListas(){
   try{
     const l=await chamarAPI('getListas');
@@ -1399,7 +1397,6 @@ function renderizar(r){
   transacoes(r);
   categorias(r);
 }
-
 /* CATEGORIAS */
 let filtroCat='tudo', anterior=null, catSel=null, outrasAbertas=false, historico={}, base='despesa';
 
@@ -1819,7 +1816,6 @@ function prazo(d){
   const n=Math.abs(d), dias=n+(n===1?' dia':' dias');
   return d<0?'vencida há '+dias:'vence em '+dias;
 }
-
 function resumoNovo(r){
   const tela=$('#resumoNovo');
   tela.innerHTML='';
@@ -2222,7 +2218,6 @@ function pixLeandro(valor){
   campo('valor').value=centavos.format(valor);
   aviso('Confira a data e o valor e toque em Salvar Saída.', false, 5000);
 }
-
 /* TRANSAÇÕES */
 function transacoes(r){
   const lista=$('#transacoesLista');
@@ -2313,13 +2308,34 @@ function enviar(formId,funcao,botao,mensagem){
       if(funcao==='salvarReceita'){
         if(form.dataset.modo==='saida') dados.valor=String(-Math.abs(Number(dados.valor)));
         else saidaNegativa(dados);
+        if(dados.categoria && /aluguel/i.test(dados.categoria)) dados.valor=String(Math.abs(Number(dados.valor)));
       }
       await chamarAPI(funcao,dados);
+      const lancamentoExtra=(funcao==='salvarReceita' && form.dataset.modo!=='saida') ? {
+        data:String(dados.data||'').split('-').reverse().join('/'),
+        descricao:dados.descricao||'',
+        categoria:dados.categoria||'',
+        valor:Number(dados.valor||0),
+        ref:null
+      } : null;
       form.reset();
       form.querySelectorAll('[type=date]').forEach(x=>x.value=hoje);
       btn.disabled=false; btn.textContent=botao;
+      memoria.clear();
       abrir('resumo'); aviso(mensagem, false, 3000);
       await carregar();
+      if(lancamentoExtra && resumoAtual && noProprioMes(lancamentoExtra)){
+        const jaExiste=(resumoAtual.lista||[]).some(x=>
+          x.descricao===lancamentoExtra.descricao &&
+          x.data===lancamentoExtra.data &&
+          Math.abs(Number(x.valor)-lancamentoExtra.valor)<0.01
+        );
+        if(!jaExiste){
+          resumoAtual.lista.push(lancamentoExtra);
+          resumoAtual.receitas=somar(resumoAtual.lista);
+          renderizar(resumoAtual);
+        }
+      }
     }catch(err){
       btn.disabled=false; btn.textContent=botao; erro(err);
     }
@@ -2370,7 +2386,7 @@ async function gravar(funcao,extras,mensagem){
   ocupado(true); $('#avisoEditar').textContent='Gravando...';
   try{
     await chamarAPI(funcao,{tipo:registro.tipo,lin:registro.lin,assinatura:registro.assinatura,...extras});
-    $('#editor').close(); aviso(mensagem, false, 3000); await carregar();
+    $('#editor').close(); aviso(mensagem, false, 3000); memoria.clear(); await carregar();
   }catch(e){ ocupado(false); $('#avisoEditar').textContent=e.message||String(e); }
 }
 
@@ -2504,10 +2520,12 @@ $('#copiaSalvar').onclick=async()=>{
       feitos++;
     }
     $('#copia').close();
+    memoria.clear();
     await carregar();
     aviso(feitos+' despesa(s) lançada(s).', false, 3000);
   }catch(e){
     info.textContent=feitos+' gravada(s). Parou com erro: '+e.message+'. Confira antes de repetir.';
+    memoria.clear();
     await carregar();
   }
   $('#copiaSalvar').disabled=false;
