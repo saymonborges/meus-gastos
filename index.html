@@ -1748,7 +1748,9 @@ async function alternar(chave,antiga){
     await limparAntiga(chave);
     if(velhaPaga){ await gravarBaixa(antiga,false); await limparAntiga(antiga); }
     if(!novo&&antiga&&antiga!==chave){ await gravarBaixa(antiga,false); await limparAntiga(antiga); }
-    memoria.clear();
+    // Limpa o cache do mês atual para que o próximo carregar() leia o estado real da planilha
+    const mAtual=Number($('#mes').value), aAtual=Number($('#ano').value);
+    memoria.delete(aAtual+'-'+mAtual);
     aviso('Salvo na planilha.', false, 1800);
   }catch(e){
     if(anteriorPago) r.pagos[chave]=true;
@@ -1901,10 +1903,10 @@ function resumoNovo(r){
   const baseAluguelAlb=aluguelAlb>0?aluguelAlb:1100;
   const reservaLeandro=separa?Math.max(0,Math.round((baseAluguelAlb-fixosAlb)*100)/100):0;
 
-  // Conta do Albatroz paga baixa do Saldo em conta independente da entrada do aluguel;
-  // reservaLeandro fica separada sem incluir a entrada do aluguel.
+  // Saldo real na conta: não desconta a reserva do Leandro do valor exibido em "Saldo em conta".
+  // As despesas do Albatroz descontam apenas quando pagas (fixosAlbPagos).
   const saldoBruto=r.saldoAnterior+entrou+saiu+somar(recebidos.filter(x=>x.ok))-(separa?fixosAlbPagos:0)-pagos;
-  const saldo=Math.round((saldoBruto-reservaLeandro)*100)/100;
+  const saldo=Math.round(saldoBruto*100)/100;
   const faltaDinheiro=falta-saldo;
 
   if(r.pendentes&&r.pendentes.length){
