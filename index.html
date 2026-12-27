@@ -111,6 +111,9 @@ h2{font-size:19px;margin:24px 0 13px}
   border-color:#cfe6d5
 }
 .card.wide{grid-column:1/-1}
+.card.clicavel{cursor:pointer;transition:transform .12s ease,box-shadow .12s ease}
+.card.clicavel:active{transform:scale(.99)}
+.card.clicavel.aberto{outline:2px solid var(--cor,var(--green))}
 .label{
   font-size:16px;
   font-weight:800;
@@ -274,10 +277,46 @@ input,select{
   border-color:#c9e4d1
 }
 .notice{
-  min-height:20px;
-  margin-bottom:10px;
+  min-height:0;
+  margin:0;
+  color:#176b43;
+  font-size:13px;
+  font-weight:700
+}
+.top-notice{
+  margin-top:8px;
+  padding:6px 10px;
+  border-radius:10px;
+  background:#eaf5ed;
+  color:#176b43
+}
+.top-notice:empty{display:none}
+.top-notice.erro{background:#fdecea;color:var(--red)}
+.bloco-detalhe{
+  grid-column:1/-1;
+  background:#fff;
+  border:1px solid var(--line);
+  border-radius:16px;
+  overflow:hidden;
+  box-shadow:0 4px 14px #243d2b14
+}
+.bloco-detalhe-head{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:8px;
+  padding:12px 14px;
+  background:#f7fbf8;
+  border-bottom:1px solid var(--line);
+  font-weight:800
+}
+.bloco-detalhe-head button{
+  border:0;
+  background:transparent;
   color:var(--green);
-  font-size:14px
+  font-weight:750;
+  font-size:13px;
+  padding:4px 6px
 }
 .card-accordion{
   background:#fff;
@@ -362,7 +401,6 @@ dialog h2{margin-top:0}
 .install-app.visible{display:block}
 @media (display-mode:standalone){.install-app{display:none!important}}
 
-/* Layout Main (1).png + estilo contábil */
 .resumo-card{
   background:#fff;
   border:1px solid var(--line);
@@ -528,6 +566,7 @@ button.pagar.feito{background:#2f6b4f;color:#fff}
       <button class="novo" type="button" onclick="abrirFormulario()">＋ Novo</button>
     </div>
   </div>
+  <div id="aviso" class="notice top-notice" role="status" aria-live="polite"></div>
 
   <div class="months">
     <button class="seta" type="button" aria-label="Mês anterior" onclick="mudarMes(-1)">‹</button>
@@ -538,8 +577,6 @@ button.pagar.feito{background:#2f6b4f;color:#fff}
 </header>
 
 <main>
-<div id="aviso" class="notice" role="status" aria-live="polite"></div>
-
 <section id="pg-resumo" class="page active">
   <div class="eyebrow">Visão Geral do Período</div>
   <h1>Resumo Financeiro</h1>
@@ -607,15 +644,19 @@ button.pagar.feito{background:#2f6b4f;color:#fff}
       <div class="amount red" id="totalFixos"></div>
     </div>
 
-    <div class="card tema tema-recanto">
+    <div class="card tema tema-recanto clicavel" id="cardRecanto" role="button" tabindex="0" onclick="alternarDetalheLocal('Recanto')">
       <div class="label">Recanto</div>
       <div class="amount" id="totalRecanto"></div>
+      <div class="sub" id="subRecanto">Toque para ver itens</div>
     </div>
 
-    <div class="card tema tema-albatroz">
+    <div class="card tema tema-albatroz clicavel" id="cardAlbatroz" role="button" tabindex="0" onclick="alternarDetalheLocal('Albatroz')">
       <div class="label">Albatroz</div>
       <div class="amount" id="totalAlbatroz"></div>
+      <div class="sub" id="subAlbatroz">Toque para ver itens</div>
     </div>
+
+    <div class="bloco-detalhe" id="detalheLocalFixos" hidden></div>
   </div>
 
   <button class="primarybtn" type="button" onclick="abrirCopia()">Copiar fixos do mês anterior</button>
@@ -724,14 +765,28 @@ const CARTOES = [
 
 const real = v => Number(v || 0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const somar = itens => (itens || []).reduce((t,x)=>t+Number(x.valor||0),0);
-const aviso = t => { $('#aviso').textContent = t || ''; };
-const erro = e => { aviso('Erro: '+(e && e.message ? e.message : e)); };
+
+let timerAviso = null;
+function aviso(t, isErro = false, autoLimparMs = 0){
+  clearTimeout(timerAviso);
+  const el = $('#aviso');
+  el.textContent = t || '';
+  el.classList.toggle('erro', !!isErro);
+  if(t && autoLimparMs > 0){
+    timerAviso = setTimeout(() => {
+      el.textContent = '';
+      el.classList.remove('erro');
+    }, autoLimparMs);
+  }
+}
+const erro = e => aviso('Erro: '+(e && e.message ? e.message : e), true, 6000);
 
 const agora = new Date();
 const hoje = new Date(agora.getTime()-agora.getTimezoneOffset()*60000).toISOString().slice(0,10);
 
 let resumoAtual = null;
 let filtroAtual = 'cartao';
+let localAbertoFixos = null;
 let ultimoPedido = 0;
 let senhaApp = null;
 const CHAVE_SENHA = 'meus_gastos_senha';
@@ -768,7 +823,6 @@ function chamarAPI(funcao,...args){
     memoria.set(k,p);
     p.catch(()=>memoria.delete(k));
   }
-  // entrega uma cópia, para a tela não alterar o que está guardado
   return memoria.get(k).then(x=>JSON.parse(JSON.stringify(x)));
 }
 
@@ -817,7 +871,6 @@ function abrir(p){
   todos('.navbtn').forEach(x=>x.classList.toggle('active',x.dataset.page===p));
   if(p==='categorias') fecharCategoria();
   window.scrollTo(0,0);
-  aviso('');
 }
 
 function mudarMes(passo){
@@ -960,7 +1013,7 @@ async function carregar(){
     historico={};
     resumoAtual=r;
     renderizar(r);
-    aviso('');
+    aviso('Informações atualizadas.', false, 3000);
     carregarAnterior(pedido);
   }catch(e){
     if(pedido===ultimoPedido) erro(e);
@@ -1024,6 +1077,7 @@ function linha(alvo,nome,valor,detalhe,cor,ref){
   d.append(a,criar('span','money '+(cor||(valor<0?'neg':'')),real(valor)));
   if(ref){ d.classList.add('editavel'); d.onclick=()=>editar(ref,nome); }
   (typeof alvo==='string'?$(alvo):alvo).appendChild(d);
+  return d;
 }
 
 function fecharRazao(alvo,rotulo,valor){
@@ -1050,13 +1104,70 @@ function caixa(alvo,titulo,valor,tema,cor,legenda){
   $(alvo).appendChild(card);
 }
 
+function alternarDetalheLocal(local){
+  if(localAbertoFixos === local){
+    localAbertoFixos = null;
+    $('#detalheLocalFixos').hidden = true;
+    $('#cardRecanto').classList.remove('aberto');
+    $('#cardAlbatroz').classList.remove('aberto');
+    return;
+  }
+  localAbertoFixos = local;
+  renderizarDetalheLocal(local);
+}
+
+function renderizarDetalheLocal(local){
+  const box = $('#detalheLocalFixos');
+  const r = resumoAtual;
+  $('#cardRecanto').classList.toggle('aberto', local === 'Recanto');
+  $('#cardAlbatroz').classList.toggle('aberto', local === 'Albatroz');
+
+  if(!r){
+    box.hidden = true;
+    return;
+  }
+
+  const periodo = $('#ano').value+'-'+$('#mes').value;
+  const itens = (r.contas||[]).filter(c => c.bloco === local).map(c => {
+    const [chave, antiga] = chaves('fixo', periodo, c);
+    return { ...c, chave, antiga, pago: marcado(r, chave, antiga) };
+  });
+
+  box.innerHTML = '';
+  const head = criar('div', 'bloco-detalhe-head');
+  const btnFechar = criar('button', '', 'Fechar ✕');
+  btnFechar.type = 'button';
+  btnFechar.onclick = () => alternarDetalheLocal(local);
+  head.append(
+    criar('span', '', 'Itens de ' + local + ' (' + itens.length + ' · ' + real(somar(itens)) + ')'),
+    btnFechar
+  );
+  box.appendChild(head);
+
+  if(!itens.length){
+    box.appendChild(criar('div', 'empty', 'Nenhum lançamento em ' + local + ' neste período.'));
+  }else{
+    itens.forEach(c => {
+      const titulo = c.descricao || c.nome;
+      const extraDesc = (c.descricao && c.nome && c.descricao.trim().toLowerCase() !== c.nome.trim().toLowerCase()) ? c.nome+' · ' : '';
+      const row = linha(box, titulo, c.valor, extraDesc + (c.pago ? '✓ Pago · venc. ' : 'Vence ') + c.venc, c.pago ? 'pos' : 'neg', c.ref);
+      caixaMarca(row, c.pago, titulo, () => alternar(c.chave, c.antiga));
+    });
+  }
+  box.hidden = false;
+}
+
 function renderizar(r){
   const nomes=Object.keys(r.cartoes||{}).sort();
   $('#totalFixos').textContent=real(r.fixos);
   ['#fixosLista','#cartoesLista','#categoriasLista'].forEach(s=>$(s).innerHTML='');
   ['Recanto','Albatroz'].forEach(local=>{
-    $('#total'+local).textContent=real(somar(r.contas.filter(c=>c.bloco===local)));
+    const itens = (r.contas||[]).filter(c=>c.bloco===local);
+    $('#total'+local).textContent=real(somar(itens));
+    const sub = $('#sub'+local);
+    if(sub) sub.textContent = itens.length + (itens.length===1?' item':' itens') + ' · Toque para ver';
   });
+  if(localAbertoFixos) renderizarDetalheLocal(localAbertoFixos);
 
   if(!r.contas.length) vazio('#fixosLista','Nenhuma despesa fixa neste período.');
   r.contas.forEach(c=>{
@@ -1106,6 +1217,7 @@ function totaisCategoria(r,filtro,cartao){
   if(filtro==='cartao') return cards;
   const t={};
   Object.entries(r.categorias||{}).forEach(([k,v])=>{
+    if(/^albatroz$/i.test(k)) return;
     t[k]=Number(v)-(filtro==='fixo'?(cards[k]||0):0);
   });
   return t;
@@ -1311,14 +1423,12 @@ async function carregarMarcas(){
 }
 
 const estaMarcado=(r,chave)=>!!(r.pagos[chave]||marcas[chave]);
-// chave nova usa a linha da planilha; a antiga usava nome e valor
 function chaves(tipo,periodo,x){
   const antiga=tipo==='fixo'?[tipo,periodo,x.bloco,x.nome,x.valor]:[tipo,periodo,x.descricao,x.valor];
   return [x.ref?[tipo,periodo,'L'+x.ref.lin].join('|'):antiga.join('|'),antiga.join('|')];
 }
 const marcado=(r,chave,antiga)=>estaMarcado(r,chave)||estaMarcado(r,antiga);
 
-// passa as marcas antigas do mês aberto para a chave nova
 async function converterChaves(r,periodo){
   const lista=r.contas.map(c=>chaves('fixo',periodo,c))
     .concat(r.lista.filter(dependente).map(x=>chaves('dep',periodo,x)));
@@ -1351,7 +1461,6 @@ async function migrarMarcas(r,periodo){
   }
 }
 
-/* Salva direto na planilha + atualização otimista na tela (sem esperar recarregar tudo) */
 async function alternar(chave,antiga){
   const r=resumoAtual;
   const anteriorPago=!!r.pagos[chave];
@@ -1362,24 +1471,24 @@ async function alternar(chave,antiga){
   if(novo) r.pagos[chave]=true;
   else delete r.pagos[chave];
   resumoNovo(r);
+  if(localAbertoFixos) renderizarDetalheLocal(localAbertoFixos);
   aviso('Salvando na planilha...');
 
   try{
     await gravarBaixa(chave,novo);
     await limparAntiga(chave);
     if(velhaPaga){ await gravarBaixa(antiga,false); await limparAntiga(antiga); }
-    aviso('Salvo na planilha.');
-    setTimeout(()=>{ if($('#aviso').textContent==='Salvo na planilha.') aviso(''); },1800);
+    aviso('Salvo na planilha.', false, 1800);
   }catch(e){
     if(anteriorPago) r.pagos[chave]=true;
     else delete r.pagos[chave];
     if(velhaPaga) r.pagos[antiga]=true;
     resumoNovo(r);
+    if(localAbertoFixos) renderizarDetalheLocal(localAbertoFixos);
     erro(e);
   }
 }
 
-/* Baixa direta de fatura de cartão na planilha + atualização otimista */
 async function alternarCartao(c){
   const r=resumoAtual;
   const novo=!c.pago;
@@ -1396,8 +1505,7 @@ async function alternarCartao(c){
     for(const n of c.nomes){
       await chamarAPI('marcarPaga',Number($('#mes').value),Number($('#ano').value),n,novo);
     }
-    aviso('Salvo na planilha.');
-    setTimeout(()=>{ if($('#aviso').textContent==='Salvo na planilha.') aviso(''); },1800);
+    aviso('Salvo na planilha.', false, 1800);
   }catch(e){
     c.nomes.forEach(n=>{
       if(estadoAnterior[n]) r.pagos[n]=true;
@@ -1408,7 +1516,7 @@ async function alternarCartao(c){
   }
 }
 
-function bloco(titulo,valor,tema,legenda,padraoAberto=false){
+function bloco(titulo,valor,tema,legenda){
   const d=criar('details','card-accordion'+(tema?' tema '+tema:''));
   d.open=abertos.has(titulo);
   d.ontoggle=()=>d.open?abertos.add(titulo):abertos.delete(titulo);
@@ -1493,7 +1601,6 @@ function resumoNovo(r){
   const saldo=r.saldoAnterior+entrou+saiu+somar(recebidos.filter(x=>x.ok))-pagos;
   const faltaDinheiro=falta-saldo;
 
-  // 1. Card Falta pagar
   const cardFalta=criar('div','resumo-card');
   const pct=pagos+falta>0?Math.round(pagos/(pagos+falta)*100):0;
   cardFalta.append(
@@ -1505,7 +1612,6 @@ function resumoNovo(r){
   cardFalta.append(barra,criar('div','sub',pct+'% das contas pagas'));
   tela.appendChild(cardFalta);
 
-  // 2. Card Saldo em conta + A receber + Falta dinheiro
   const cardSaldo=criar('div','resumo-card');
   const caixaSaldo=criar('div','saldo-box'+(saldo<0?' negativo':''));
   caixaSaldo.append(criar('span','','Saldo em conta'),criar('b','',real(saldo)));
@@ -1523,7 +1629,6 @@ function resumoNovo(r){
   cardSaldo.appendChild(lFaltaD);
   tela.appendChild(cardSaldo);
 
-  // contas do mês anterior que ficaram sem baixa
   if(r.pendentes&&r.pendentes.length){
     const al=criar('button','alerta-venc urgente');
     al.type='button';
@@ -1535,7 +1640,6 @@ function resumoNovo(r){
     tela.appendChild(al);
   }
 
-  // Alerta de vencimento próximo
   const abertosVenc=[
     ...todosFixos.filter(c=>!c.pago).map(c=>({nome:c.nome,data:c.venc,valor:Number(c.valor)})),
     ...cartoes.filter(c=>!c.pago&&c.nomes.length).map(c=>({nome:'Fatura '+c.nome,data:vencimento(c),valor:c.total}))
@@ -1566,15 +1670,12 @@ function resumoNovo(r){
     lin('','Total',real(total),'tot');
   };
 
-  // 3. Receitas (aberto por padrão)
-  let corpo=bloco('Receitas',r.saldoAnterior+entrou,'tema-saymon','Saldo anterior + entradas do mês',true);
+  let corpo=bloco('Receitas',r.saldoAnterior+entrou,'tema-saymon','Saldo anterior + entradas do mês');
   tabela(corpo,(r.saldoAnterior?[{data:dia1,descricao:'Saldo mês anterior',valor:r.saldoAnterior}]:[]).concat(meus.slice().sort(antigos)),'pos',r.saldoAnterior+entrou);
 
-  // 4. Saídas · Débitos (aberto por padrão)
-  corpo=bloco('Saídas · Débitos',saiu,'','Saíram do saldo',true);
+  corpo=bloco('Saídas · Débitos',saiu,'','Saíram do saldo');
   tabela(corpo,saidas.slice().sort(antigos),'neg',saiu);
 
-  // 5. Dependentes
   const totDep=somar(recebidos), jaDep=totDep-aReceber;
   corpo=bloco('Dependentes',totDep,'tema-dep',jaDep?'✓ Recebido '+real(jaDep)+' de '+real(totDep):'A receber '+real(aReceber));
   if(recebidos.length&&recebidos.every(x=>x.ok)) corpo.parentElement.classList.add('completo');
@@ -1583,7 +1684,6 @@ function resumoNovo(r){
     caixaMarca(corpo.lastElementChild,x.ok,x.descricao,()=>alternar(x.chave,x.antiga),'Receber','✓ Recebido');
   });
 
-  // 6. Card Contas a pagar agrupado
   const cardContas=criar('div','resumo-card');
   cardContas.appendChild(criar('div','contas-titulo','Contas a pagar'));
 
@@ -1624,7 +1724,6 @@ function resumoNovo(r){
     cardContas.append(item,detalhes);
   });
 
-  // Despesas fixas com resumo parcial e baixa individual direta na planilha
   const qtdFixos=fixos.length;
   const qtdPagos=fixos.filter(x=>x.pago).length;
   const faltaFixos=somar(fixos.filter(x=>!x.pago));
@@ -1675,7 +1774,6 @@ function resumoNovo(r){
   cardContas.append(itemFixos,detFixos);
   tela.appendChild(cardContas);
 
-  // 7. Caixa separado Albatroz
   blocoAluguel(r,albatroz);
 }
 
@@ -1739,7 +1837,7 @@ function pixLeandro(valor){
   campo('data').value=hoje<ini?ini:hoje>fim?fim:hoje;
   campo('descricao').value='Pix Leandro Albatroz';
   campo('valor').value=centavos.format(valor);
-  aviso('Confira a data e o valor e toque em Salvar Saída.');
+  aviso('Confira a data e o valor e toque em Salvar Saída.', false, 5000);
 }
 
 /* TRANSAÇÕES */
@@ -1836,7 +1934,7 @@ function enviar(formId,funcao,botao,mensagem){
       form.reset();
       form.querySelectorAll('[type=date]').forEach(x=>x.value=hoje);
       btn.disabled=false; btn.textContent=botao;
-      abrir('resumo'); aviso(mensagem);
+      abrir('resumo'); aviso(mensagem, false, 3000);
       await carregar();
     }catch(err){
       btn.disabled=false; btn.textContent=botao; erro(err);
@@ -1862,7 +1960,7 @@ async function editar(ref,nome){
   try{
     const reg=await chamarAPI('abrirRegistro',ref.tipo,ref.lin,nome);
     if(!reg || !ROTULOS[reg.tipo]) throw new Error('Registro inválido.');
-    aviso(''); registro=reg; confirmar=false;
+    aviso('', false, 0); registro=reg; confirmar=false;
     $('#excluir').textContent='Excluir'; $('#avisoEditar').textContent=''; ocupado(false);
     const box=$('#camposEditar'); box.innerHTML='';
     Object.entries(ROTULOS[reg.tipo]).forEach(([k,rotulo])=>{
@@ -1888,7 +1986,7 @@ async function gravar(funcao,extras,mensagem){
   ocupado(true); $('#avisoEditar').textContent='Gravando...';
   try{
     await chamarAPI(funcao,{tipo:registro.tipo,lin:registro.lin,assinatura:registro.assinatura,...extras});
-    $('#editor').close(); aviso(mensagem); await carregar();
+    $('#editor').close(); aviso(mensagem, false, 3000); await carregar();
   }catch(e){ ocupado(false); $('#avisoEditar').textContent=e.message||String(e); }
 }
 
@@ -1944,7 +2042,7 @@ $('#duplicar').onclick=()=>{
     preencher(campo('valor'),saida?Math.abs(Number(d.valor)):d.valor);
     if(compra) preencher(campo('cartao'),d.extra);
   }
-  aviso('Confira os dados, ajuste o valor e toque em Salvar.'+(tipo==='cartao'?' Compra parcelada não precisa duplicar.':''));
+  aviso('Confira os dados, ajuste o valor e toque em Salvar.'+(tipo==='cartao'?' Compra parcelada não precisa duplicar.':''), false, 6000);
 };
 
 $('#cancelarEdicao').onclick=()=>{ $('#editor').close(); registro=null; confirmar=false; };
@@ -1959,7 +2057,7 @@ async function abrirCopia(){
   aviso('Buscando o mês anterior...');
   try{
     const [antes,atual]=await Promise.all([chamarAPI('getResumo',m-1,a),chamarAPI('getResumo',m,a)]);
-    aviso('');
+    aviso('', false, 0);
     const igual=c=>(c.bloco+'|'+c.nome).toLowerCase();
     const jaTem=new Set((atual.contas||[]).map(igual));
     const box=$('#copiaLista');
@@ -2023,7 +2121,7 @@ $('#copiaSalvar').onclick=async()=>{
     }
     $('#copia').close();
     await carregar();
-    aviso(feitos+' despesa(s) lançada(s).');
+    aviso(feitos+' despesa(s) lançada(s).', false, 3000);
   }catch(e){
     info.textContent=feitos+' gravada(s). Parou com erro: '+e.message+'. Confira antes de repetir.';
     await carregar();
