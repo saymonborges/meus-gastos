@@ -1643,10 +1643,45 @@ function resumoNovo(r){
   const albatroz=todosFixos.filter(c=>separa&&c.bloco==='Albatroz');
   const fixos=todosFixos.filter(c=>!albatroz.includes(c));
 
-  const recebidos=deps.map(x=>{
+  const recebidosBase=deps.map(x=>{
     const [chave,antiga]=chaves('dep',periodo,x);
     return {...x,chave,antiga,ok:marcado(r,chave,antiga)};
   });
+
+  const ehCompraDep=c=>
+    /\b(pai|andre)\b/i.test(String(c.categoria||'')+' '+String(c.cartao||'')+' '+String(c.nome||''));
+
+  const comprasDep=(r.compras||[]).filter(ehCompraDep);
+  const mapaDep=new Map();
+  comprasDep.forEach(c=>{
+    const nomeDep=/\bandre\b/i.test(String(c.categoria||'')+' '+String(c.cartao||''))
+      ?'Andre'
+      :'Pai';
+    const atual=mapaDep.get(nomeDep)||{nome:nomeDep,valor:0,data:c.data||''};
+    atual.valor+=Number(c.valor||0);
+    if(ordem(c.data)>ordem(atual.data)) atual.data=c.data;
+    mapaDep.set(nomeDep,atual);
+  });
+
+  const jaTemNome=new Set(recebidosBase.map(x=>String(x.descricao||'').toLowerCase()));
+  const recebidosCompras=[];
+  mapaDep.forEach((info,nomeDep)=>{
+    const desc='Fatura '+nomeDep;
+    if(info.valor>0&&!jaTemNome.has(desc.toLowerCase())){
+      const chave=['dep',periodo,'cartao-'+nomeDep.toLowerCase()].join('|');
+      recebidosCompras.push({
+        descricao:desc,
+        valor:info.valor,
+        data:info.data||('01/'+String(Number($('#mes').value)+1).padStart(2,'0')+'/'+$('#ano').value),
+        chave,
+        antiga:'',
+        ok:marcado(r,chave,''),
+        ref:null
+      });
+    }
+  });
+
+  const recebidos=recebidosBase.concat(recebidosCompras);
 
   const cartoes=CARTOES.map(c=>{
     const nomes=Object.keys(r.cartoes).filter(n=>c.busca.test(n)&&Number(r.cartoes[n]||0)>0);
