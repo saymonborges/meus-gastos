@@ -1890,8 +1890,9 @@ function resumoNovo(r){
   const enviadosAlb=(r.lista||[]).filter(x=>ehSaida(x)&&noProprioMes(x));
   const enviadoAlb=Math.abs(somar(enviadosAlb));
   const saldoAlb=Math.round((aluguelAlb-fixosAlb-enviadoAlb)*100)/100;
-  // Entrada do aluguel nao entra mais na reservaLeandro; repasse fica baseado apenas nas despesas pagas vs. Pix enviado.
-  const reservaLeandro=separa?Math.max(0,Math.round((fixosAlbPagos-enviadoAlb)*100)/100):0;
+  // Repasse Leandro reservado: 1.100 (ou aluguelAlb quando houver entrada) menos soma das despesas do Albatroz.
+  const baseAluguelAlb=aluguelAlb>0?aluguelAlb:1100;
+  const reservaLeandro=separa?Math.max(0,Math.round((baseAluguelAlb-fixosAlb)*100)/100):0;
 
   // Conta do Albatroz paga baixa do Saldo em conta independente da entrada do aluguel;
   // reservaLeandro fica separada sem incluir a entrada do aluguel.
