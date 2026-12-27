@@ -1851,7 +1851,7 @@ enviar('formFixo','salvarFixo','Salvar Despesa Fixa','Despesa fixa salva.');
 const ROTULOS={
   cartao:{data:'Data da compra',descricao:'Descrição',categoria:'Categoria',valor:'Valor total (R$)',extra:'Cartão'},
   receita:{data:'Data',descricao:'Descrição',categoria:'Categoria',valor:'Valor (R$)'},
-  fixo:{data:'Vencimento',categoria:'Conta',valor:'Valor (R$)',extra:'Local'}
+  fixo:{data:'Vencimento',descricao:'Descrição',categoria:'Conta',valor:'Valor (R$)',extra:'Local'}
 };
 
 let registro=null, confirmar=false;
@@ -1872,7 +1872,7 @@ async function editar(ref,nome){
       if(opcoes[k]) preencherSelect(el,opcoes[k]);
       else el.type=k==='data'?'date':k==='valor'?'number':'text';
       if(k==='valor') el.step='0.01';
-      el.name=k; el.required=true; el.value=reg.campos?.[k]??'';
+      el.name=k; el.required=!(reg.tipo==='fixo'&&k==='descricao'); el.value=reg.campos?.[k]??'';
       if(k==='valor'){
         const v=reg.campos?.[k];
         mascaraValor(el);
