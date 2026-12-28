@@ -1906,7 +1906,10 @@ function resumoNovo(r){
   // e abate o Pix já enviado ao Leandro (que vem em saiu, pois noProprioMes está incluído em r.lista).
   const saldoBruto=r.saldoAnterior+entrou+aluguelAlb+saiu+somar(recebidos.filter(x=>x.ok))-(separa?fixosAlbPagos:0)-pagos;
   const saldo=Math.round(saldoBruto*100)/100;
-  const faltaDinheiro=falta-saldo;
+  // o que ainda está no caixa do Albatroz não paga as contas do Saymon
+  const caixaAlb=separa?Math.max(0,saldoAlb):0;
+  // positivo: falta dinheiro; negativo: saldo livre
+  const faltaDinheiro=Math.round((falta-(saldo-caixaAlb))*100)/100;
 
   if(r.pendentes&&r.pendentes.length){
     const al=criar('button','alerta-venc urgente');
@@ -1940,7 +1943,7 @@ function resumoNovo(r){
   const cardFalta=criar('div','resumo-card');
   const pct=pagos+falta>0?Math.round(pagos/(pagos+falta)*100):0;
   cardFalta.append(
-    criar('div','label','Falta pagar'),
+    criar('div','label','Contas a Pagar Saymon'),
     criar('div','falta-big'+(falta<=0.004?' zero':''),real(falta))
   );
   const barra=criar('div','progress');
@@ -1950,7 +1953,7 @@ function resumoNovo(r){
 
   const cardSaldo=criar('div','resumo-card');
   const caixaSaldo=criar('div','saldo-box'+(saldo<0?' negativo':''));
-  caixaSaldo.append(criar('span','','Saldo em conta'),criar('b','',real(saldo)));
+  caixaSaldo.append(criar('span','','Saldo atual em conta'),criar('b','',real(saldo)));
   cardSaldo.appendChild(caixaSaldo);
 
   const lRec=criar('div','linha-resumo');
@@ -1965,7 +1968,7 @@ function resumoNovo(r){
 
   const lFaltaD=criar('div','linha-resumo duplo'+(faltaDinheiro>0?'':' ok'));
   lFaltaD.append(
-    criar('span',faltaDinheiro>0?'red':'green',faltaDinheiro>0?'Falta dinheiro':'Sobra prevista'),
+    criar('span',faltaDinheiro>0?'red':'green',faltaDinheiro>0?'Valor Necessário':'Saldo livre'),
     criar('b',faltaDinheiro>0?'red':'green',real(Math.abs(faltaDinheiro)))
   );
   cardSaldo.appendChild(lFaltaD);
