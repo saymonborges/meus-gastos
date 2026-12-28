@@ -1116,8 +1116,8 @@ async function carregar(){
 
     // Dependentes e lançamentos do próprio mês (Aluguel Albatroz / Pix Leandro)
     // vêm do mês selecionado (dep). Demais receitas/saídas vêm de prox.
-    const doMes=(dep,prox)=>((dep&&dep.lista)||[]).filter(x=>dependente(x)||noProprioMes(x))
-      .concat(((prox&&prox.lista)||[]).filter(x=>!dependente(x)&&!noProprioMes(x)));
+        const doMes=(dep,prox)=>((dep&&dep.lista)||[]).filter(dependente)
+      .concat(((prox&&prox.lista)||[]).filter(x=>!dependente(x)));
     r.lista=doMes(resposta,seguinte);
     r.receitas=somar(r.lista);
 
