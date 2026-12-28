@@ -1904,7 +1904,7 @@ function resumoNovo(r){
 
   // Saldo real na conta: inclui o aluguel recebido (via r.lista), abate as despesas do Albatroz pagas
   // e abate o Pix já enviado ao Leandro (que vem em saiu, pois noProprioMes está incluído em r.lista).
-  const saldoBruto=r.saldoAnterior+entrou+aluguelAlb+saiu+somar(recebidos.filter(x=>x.ok))-(separa?fixosAlbPagos:0)-pagos;
+  const saldoBruto=r.saldoAnterior+entrou+aluguelAlb+saiu+somar(recebidos.filter(x=>x.ok))-(separa?(fixosAlbPagos+enviadoAlb):0)-pagos;
   const saldo=Math.round(saldoBruto*100)/100;
   // o que ainda está no caixa do Albatroz não paga as contas do Saymon
   const caixaAlb=separa?Math.max(0,saldoAlb):0;
