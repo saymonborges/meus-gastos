@@ -502,6 +502,15 @@ dialog h2{margin-top:0}
   border-left-color:var(--green)
 }
 
+/* Modo foco dos 4 cards (posição da foto 2) */
+#resumoNovo.foco-cards .alerta-venc,
+#resumoNovo.foco-cards .resumo-card:not(.card-contas){
+  display:none
+}
+#resumoNovo.foco-cards .grade-resumo{
+  margin-top:2px
+}
+
 /* Grade 2x2 de cards expansíveis do Início */
 .grade-resumo{
   display:grid;
@@ -2025,8 +2034,12 @@ function resumoNovo(r){
       grade.querySelectorAll('.card-mini').forEach(x=>x.classList.remove('aberto'));
       painelDetalhe.innerHTML='';
       if(!estavaAberto){
+        if(!tela.dataset.scrollAntesFoco){
+          tela.dataset.scrollAntesFoco=String(window.scrollY);
+        }
         abertos.add(titulo);
         btn.classList.add('aberto');
+        tela.classList.add('foco-cards');
         const corCard=getComputedStyle(btn).getPropertyValue('--cor').trim()||'var(--green)';
         painelDetalhe.style.setProperty('--detalhe-cor',corCard);
         const corpo=criar('div','card-details');
@@ -2034,21 +2047,19 @@ function resumoNovo(r){
         painelDetalhe.appendChild(corpo);
         painelDetalhe.hidden=false;
         requestAnimationFrame(()=>{
-          const topoFixo=($('.top')?.offsetHeight||96)+14;
-          const rect=painelDetalhe.getBoundingClientRect();
-          const fundoVisivel=window.innerHeight-96;
-          if(rect.top<topoFixo||rect.bottom>fundoVisivel){
-            const alvoY=window.scrollY+rect.top-topoFixo;
-            window.scrollTo({top:Math.max(0,alvoY),behavior:'smooth'});
-          }
+          window.scrollTo({top:0,behavior:'smooth'});
         });
       }else{
         painelDetalhe.hidden=true;
+        tela.classList.remove('foco-cards');
+        delete tela.dataset.scrollAntesFoco;
+        window.scrollTo({top:0,behavior:'smooth'});
       }
     };
     grade.appendChild(btn);
 
     if(abertos.has(titulo)){
+      tela.classList.add('foco-cards');
       painelDetalhe.innerHTML='';
       const corCard=getComputedStyle(btn).getPropertyValue('--cor').trim()||'var(--green)';
       painelDetalhe.style.setProperty('--detalhe-cor',corCard);
@@ -2145,8 +2156,9 @@ function resumoNovo(r){
   );
 
   grade.appendChild(painelDetalhe);
+  tela.classList.toggle('foco-cards',abertos.size>0);
 
-  const cardContas=criar('div','resumo-card');
+  const cardContas=criar('div','resumo-card card-contas');
   cardContas.appendChild(criar('div','contas-titulo','Contas a pagar'));
 
   cartoes.forEach(c=>{
