@@ -1177,7 +1177,8 @@ const ordem=d=>Number(String(d||'').split('/').reverse().join(''))||0;
 const recentes=(a,b)=>ordem(b.data)-ordem(a.data);
 const dependente=x=>/cr[ée]dito\s+(pai|andre)/i.test(x.categoria||'')||/fatura\s+(pai|andre)/i.test(x.descricao||'');
 const ehDependenteCategoria=nome=>/^(pai|andre)$/i.test(String(nome||'').trim());
-const noProprioMes=x=>ordem(x.data)>=20270101&&(ehSaida(x)?/leandro/i.test(x.descricao||''):/aluguel/i.test((x.descricao||'')+' '+(x.categoria||'')));
+const repasseAlbatroz=x=>/repasse\s*albatroz|leandro\s*albatroz/i.test(String(x.categoria||''));
+const noProprioMes=x=>ordem(x.data)>=20270101&&(ehSaida(x)?repasseAlbatroz(x):/aluguel/i.test((x.descricao||'')+' '+(x.categoria||'')));
 const ehSaida=x=>/d[ée]bito|sa[ií]da/i.test(x.categoria||'');
 const caixaAlbatroz=x=>Number($('#ano').value)>=2027&&noProprioMes(x);
 const grupos=r=>[
@@ -2218,6 +2219,8 @@ function pixLeandro(valor){
   const campo=n=>form.querySelector('[name='+n+']');
   campo('data').value=hoje<ini?ini:hoje>fim?fim:hoje;
   campo('descricao').value='Pix Leandro Albatroz';
+  const catRep=[...campo('categoria').options].find(o=>/repasse\s*albatroz|leandro\s*albatroz/i.test(o.value));
+  if(catRep) campo('categoria').value=catRep.value;
   campo('valor').value=centavos.format(valor);
   aviso('Confira a data e o valor e toque em Salvar Saída.', false, 5000);
 }
