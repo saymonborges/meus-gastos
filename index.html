@@ -219,7 +219,7 @@ button.pagar.feito{background:#2f6b4f;color:#fff}
 #formEditar .primarybtn.perigo{color:#a8403b;border-color:#e6c4c2}
 #formEditar #cancelarEdicao{border:0;background:transparent;color:var(--muted);border-top:1px solid var(--line);border-radius:0;margin-top:14px}
 
-/* Planejamento Anual (isolado + contábil) */
+/* Planejamento Anual (informativo / contábil) */
 .pln-wrap{margin-top:14px;background:#fff;border:1px solid var(--line);border-left:5px solid #2b6cb0;border-radius:18px;overflow:hidden;box-shadow:0 3px 12px #243d2b12}
 .pln-head{width:100%;border:0;background:#f2f6fb;color:#1e4268;padding:15px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left}
 .pln-head strong{display:block;font-size:16px}
@@ -236,7 +236,7 @@ button.pagar.feito{background:#2f6b4f;color:#fff}
 .pln-acoes .btn-del{border-color:#e6c4c2;color:#a8403b}
 .pn-nec{padding:14px 4px;border-bottom:3px double #8b978f}
 .pn-nec span{font-size:14px;color:#46574c;font-weight:700}
-.pn-nec b{display:block;font-size:32px;color:#b3332d;font-variant-numeric:tabular-nums}
+.pn-nec b{display:block;font-size:32px;color:var(--text);font-variant-numeric:tabular-nums}
 .pn-l{display:flex;justify-content:space-between;gap:10px;padding:7px 4px;font-size:14px;font-variant-numeric:tabular-nums}
 .pn-l.t{border-top:1px solid #8b978f;font-weight:800}
 .pn-h{font-size:15px;font-weight:800;margin:18px 4px 6px}
@@ -1967,7 +1967,7 @@ $('#copiaSalvar').onclick=async()=>{
   $('#copiaSalvar').disabled=false;
 };
 
-/* PLANEJAMENTO ANUAL (CONTÁBIL) */
+/* PLANEJAMENTO ANUAL (INFORMATIVO / CONTÁBIL) */
 const cachePlanejamento = new Map();
 let plnItens = [], plnFiltro = 'abertos';
 let plnSel = null, plnVer = false;
@@ -2012,16 +2012,13 @@ function renderPlanejamento(){
 
   const soma = (l,c) => l.reduce((t,x)=>t+x[c], 0);
   const prev = soma(itens,'prev'), abat = soma(itens,'abat'), rest = soma(itens,'rest');
-  const elLivre = $('#resumoNovo .linha-resumo.duplo.ok b');
-  const livre = elLivre ? parseMoedaBR(elLivre.textContent) : 0;
-  const nec = Math.max(0, rest - livre);
 
   const wrap = criar('section','pln-wrap'); wrap.id = 'cardPlanejamento';
   const head = criar('button','pln-head'); head.type = 'button';
   const t = criar('div');
-  t.append(criar('strong','','Planejamento '+ano), criar('small','',itens.filter(abertoPln).length+' lançamentos abertos'));
+  t.append(criar('strong','','Planejamento '+ano), criar('small','',itens.filter(abertoPln).length+' lançamentos abertos · informativo'));
   const v = criar('div'); v.style.textAlign = 'right';
-  v.append(criar('span','money',real(nec)), criar('small','','Valor necessário'));
+  v.append(criar('span','money',real(rest)), criar('small','','Saldo a realizar'));
   head.append(t,v);
   const corpo = criar('div','pln-body'); corpo.hidden = !plnVer;
   head.onclick = () => { plnVer = !plnVer; corpo.hidden = !plnVer; };
@@ -2030,12 +2027,10 @@ function renderPlanejamento(){
   const add = (p,tag,c,tx) => p.appendChild(criar(tag,c,tx));
   const lin = (p,a,b,c='') => { const d=add(p,'div','pn-l '+c); d.append(criar('span','',a), criar('b','',b)); };
   const box = add(corpo,'div','pn-nec');
-  box.append(criar('span','','Valor necessário'), criar('b','',real(nec)));
+  box.append(criar('span','','Saldo a realizar'), criar('b','',real(rest)));
   lin(corpo,'Total previsto',real(prev));
   lin(corpo,'(−) Abatido',real(abat));
   lin(corpo,'Saldo a realizar',real(rest),'t');
-  lin(corpo,'(−) Saldo livre em conta',real(livre));
-  lin(corpo,'Valor necessário',real(nec),'t');
 
   add(corpo,'div','pn-h','Lançamentos');
   const tabs = add(corpo,'div','tabs');
@@ -2097,7 +2092,7 @@ function renderPlanejamento(){
   [...meses].forEach(([k,val])=>{
     acum += val;
     const [a,m] = k.split('-').map(Number), [a0,m0] = ini.split('-').map(Number);
-    reserva = Math.max(reserva, (acum - livre) / ((a - a0)*12 + m - m0 + 1));
+    reserva = Math.max(reserva, acum / ((a - a0)*12 + m - m0 + 1));
     linha3(String(m).padStart(2,'0')+'/'+a, real(val), real(acum), '');
   });
   lin(corpo,'Reservar por mês a partir de '+ini.split('-').reverse().join('/'), real(reserva), 't');
