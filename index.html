@@ -1711,9 +1711,26 @@ function mascaraValor(el){
   });
 }
 
-function valoresParaEnvio(form,dados){
-  form.querySelectorAll('[data-moeda]').forEach(el=>{
-    dados[el.name]=el.value.replace(/\./g,'').replace(',','.');
+function parseMoedaBR(v) {
+  if (typeof v === 'number') return Number.isFinite(v) ? v : 0;
+  let s = String(v ?? '').trim().replace(/[R$\s]/g, '');
+  if (!s) return 0;
+  const sinal = s.startsWith('-') ? -1 : 1;
+  s = s.replace(/^[+-]/, '');
+  if (s.includes(',') && s.includes('.')) {
+    s = s.replace(/\./g, '').replace(',', '.');
+  } else if (s.includes(',')) {
+    s = s.replace(',', '.');
+  } else if (/^\d+\.\d{3}$/.test(s)) {
+    s = s.replace('.', '');
+  }
+  const n = Number(s);
+  return Number.isFinite(n) ? sinal * n : 0;
+}
+
+function valoresParaEnvio(form, dados) {
+  form.querySelectorAll('[data-moeda]').forEach(el => {
+    dados[el.name] = String(parseMoedaBR(el.value).toFixed(2));
   });
   return dados;
 }
@@ -2031,13 +2048,27 @@ function abrirModalPln(item){
   $('#dlgPlanejamento').showModal();
 }
 
-$('#formPlanejamento').onsubmit=async e=>{
+$('#formPlanejamento').onsubmit = async e => {
   e.preventDefault();
-  const d=valoresParaEnvio(e.target,Object.fromEntries(new FormData(e.target)));
-  await chamarAPI('salvarPlanejamento',d);
-  $('#dlgPlanejamento').close();
-  await carregarPlanejamento(true);
-  aviso('Planejamento salvo.',false,2500);
+  const f = e.target;
+  const d = valoresParaEnvio(f, Object.fromEntries(new FormData(f)));
+  d.ano = $('#ano').value;
+  d.valor_previsto = parseMoedaBR(d.valor_previsto);
+  if (!Number.isFinite(d.valor_previsto) || d.valor_previsto < 0) {
+    return erro(new Error('Valor previsto inválido.'));
+  }
+  const btn = f.querySelector('button[type=submit]');
+  if (btn) btn.disabled = true;
+  try {
+    await chamarAPI('salvarPlanejamento', d);
+    f.closest('dialog').close();
+    await carregarPlanejamento(true);
+    aviso('Planejamento salvo.', false, 2500);
+  } catch (err) {
+    erro(err);
+  } finally {
+    if (btn) btn.disabled = false;
+  }
 };
 
 function abrirModalAbater(item){
