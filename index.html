@@ -235,15 +235,19 @@ button.pagar.feito{background:#2f6b4f;color:#fff}
 .pln-acoes button{border:1px solid #cbd6ce;background:#fff;color:#2b3a31;border-radius:9px;padding:7px 10px;font-size:12px;font-weight:700}
 .pln-acoes .btn-abater{border-color:#2b6cb0;color:#2b6cb0}
 .pln-acoes .btn-del{border-color:#e6c4c2;color:#a8403b}
-.pln-grupo{border:1px solid var(--line);border-left:5px solid #2b6cb0;border-radius:14px;overflow:hidden;margin-bottom:12px;background:#fff}
-.pln-grupo.ctx-recanto{border-left-color:#198754}
-.pln-grupo.ctx-albatroz{border-left-color:#5376bd}
-.pln-grupo.ctx-veiculo{border-left-color:#d97706}
-.pln-grupo.ctx-pessoal{border-left-color:#7a52b3}
-.pln-grupo-head{width:100%;border:0;background:#f7fbf8;padding:11px 13px;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;font-weight:800}
-.pln-grupo-head small{display:block;font-weight:600;color:var(--muted);font-size:12px;margin-top:2px}
-.pln-grupo-body{padding:0 12px 10px}
-.pln-det{margin-top:8px;padding:9px 10px;border-radius:10px;background:#f8fbf9;border:1px solid var(--line);font-size:12px;color:#3f5146}
+.pln-grupo{border:1px solid var(--line);border-left:5px solid #2b6cb0;border-radius:16px;overflow:hidden;margin-bottom:12px;background:#fff;box-shadow:0 3px 12px #243d2b0d}
+.pln-grupo.ctx-recanto{border-left-color:#198754;--pln-bg:#eaf5ed;--pln-fg:#176b43}
+.pln-grupo.ctx-albatroz{border-left-color:#5376bd;--pln-bg:#edf1fa;--pln-fg:#365b9e}
+.pln-grupo.ctx-veiculo{border-left-color:#d97706;--pln-bg:#fff6e5;--pln-fg:#8a5300}
+.pln-grupo.ctx-pessoal{border-left-color:#7a52b3;--pln-bg:#f3eefb;--pln-fg:#5b378f}
+.pln-grupo-head{width:100%;border:0;background:var(--pln-bg,#f2f6fb);color:var(--pln-fg,#1e4268);padding:12px 14px;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;font-weight:800;border-bottom:1px solid var(--line)}
+.pln-grupo-head small{display:block;font-weight:600;opacity:.82;font-size:12px;margin-top:2px}
+.pln-grupo-body{padding:10px 13px 12px}
+.pln-balancete{margin-bottom:10px;padding:4px 2px;border-bottom:1px solid var(--line)}
+.pln-balancete .lanc{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:5px 0;font-size:13px;color:var(--muted)}
+.pln-balancete .lanc.total{color:var(--text);font-weight:800;border-top:1px solid var(--line);margin-top:4px;padding-top:7px}
+.pln-det{margin-top:8px;padding:10px 12px;border-radius:12px;background:#f8fbf9;border:1px solid var(--line);font-size:12px;color:#3f5146}
+.pln-det .lanc{display:flex;justify-content:space-between;gap:10px;padding:4px 0}
 </style>
 </head>
 <body>
@@ -2004,7 +2008,6 @@ function renderPlanejamento(){
     plnFiltro === 'tudo' ? true : (plnFiltro === 'concluidos' ? x.status === 'Concluído' : x.status !== 'Concluído')
   );
 
-  // Soma acumulada até o mês selecionado (se houver mes_alvo); itens sem mes_alvo entram no total do ano
   const acumulados = itensBase.map(x => {
     const alvo = String(x.mes_alvo || '').trim();
     const ateAtual = !alvo || alvo <= chaveAte;
@@ -2015,6 +2018,7 @@ function renderPlanejamento(){
 
   const totPrev = acumulados.reduce((t,x)=>t+x.prev,0);
   const totAbat = acumulados.reduce((t,x)=>t+x.abat,0);
+  const totRest = acumulados.reduce((t,x)=>t+x.rest,0);
   const totAtePrev = acumulados.filter(x=>x.ateAtual).reduce((t,x)=>t+x.prev,0);
   const totAteRest = acumulados.filter(x=>x.ateAtual).reduce((t,x)=>t+x.rest,0);
   const abertosQtd = plnItens.filter(x=>x.status!=='Concluído').length;
@@ -2025,13 +2029,27 @@ function renderPlanejamento(){
   const esq = criar('div');
   esq.append(
     criar('strong','','Planejamento Anual ('+anoSel+')'),
-    criar('small','',abertosQtd+' abertos · Acum. até '+chaveAte+': '+real(totAtePrev)+' · Abatido '+real(totAbat)+' · '+pct+'%')
+    criar('small','',abertosQtd+' abertos · Abatido '+real(totAbat)+' de '+real(totPrev)+' · '+pct+'%')
   );
   head.append(esq, criar('span','money', real(totAteRest)));
   head.onclick = () => { plnAberto = !plnAberto; corpo.hidden = !plnAberto; };
   wrap.appendChild(head);
 
   const corpo = criar('div','pln-body'); corpo.hidden = !plnAberto;
+
+  const resumoBal = criar('div','pln-balancete');
+  [
+    ['Previsto no ano', real(totPrev), ''],
+    ['Acumulado até '+chaveAte, real(totAtePrev), ''],
+    ['(−) Já abatido', real(totAbat), ''],
+    ['Saldo restante (ano)', real(totRest), 'total']
+  ].forEach(([rot,val,cls])=>{
+    const l = criar('div','lanc '+cls);
+    l.append(criar('span','',rot), criar('b','',val));
+    resumoBal.appendChild(l);
+  });
+  corpo.appendChild(resumoBal);
+
   const barra = criar('div','progress'); barra.style.margin = '0 0 12px';
   barra.appendChild(criar('i')).style.width = pct + '%';
   corpo.appendChild(barra);
@@ -2060,8 +2078,7 @@ function renderPlanejamento(){
       mapa.get(ctx).push(x);
     });
 
-    const ordemCtx = [...mapa.keys()].sort((a,b)=>a.localeCompare(b,'pt-BR'));
-    ordemCtx.forEach(ctx => {
+    [...mapa.keys()].sort((a,b)=>a.localeCompare(b,'pt-BR')).forEach(ctx => {
       const listaCtx = mapa.get(ctx);
       const gPrev = listaCtx.reduce((t,x)=>t+x.prev,0);
       const gAbat = listaCtx.reduce((t,x)=>t+x.abat,0);
@@ -2073,17 +2090,29 @@ function renderPlanejamento(){
       const gEsq = criar('div');
       gEsq.append(
         criar('span','',ctx+' ('+listaCtx.length+')'),
-        criar('small','','Prev. '+real(gPrev)+' · Abatido '+real(gAbat)+' · Até '+chaveAte+': '+real(gAteRest))
+        criar('small','','Até '+chaveAte+': '+real(gAteRest)+' · Abatido '+real(gAbat))
       );
       gHead.append(gEsq, criar('span','money', real(gRest)));
-      const abertoGrupo = plnGruposAbertos.has(ctx);
-      const gBody = criar('div','pln-grupo-body'); gBody.hidden = !abertoGrupo;
+
+      const gBody = criar('div','pln-grupo-body'); gBody.hidden = !plnGruposAbertos.has(ctx);
       gHead.onclick = () => {
         if(plnGruposAbertos.has(ctx)) plnGruposAbertos.delete(ctx);
         else plnGruposAbertos.add(ctx);
         renderPlanejamento();
       };
       grupo.append(gHead, gBody);
+
+      const gBal = criar('div','pln-balancete');
+      [
+        ['Previsto no grupo', real(gPrev), ''],
+        ['(−) Abatido', real(gAbat), ''],
+        ['Restante no grupo', real(gRest), 'total']
+      ].forEach(([rot,val,cls])=>{
+        const l = criar('div','lanc '+cls);
+        l.append(criar('span','',rot), criar('b','',val));
+        gBal.appendChild(l);
+      });
+      gBody.appendChild(gBal);
 
       listaCtx.forEach(x => {
         const pItem = x.prev > 0 ? Math.min(100, Math.round(x.abat/x.prev*100)) : 0;
@@ -2096,7 +2125,7 @@ function renderPlanejamento(){
         );
         if(x.lancado_mes) info.appendChild(criar('span','pln-selo','Efetivado: '+x.lancado_mes));
         const val = criar('div','money', real(x.rest));
-        val.appendChild(criar('small','','abat. '+real(x.abat)+' / '+real(x.prev)));
+        val.appendChild(criar('small','','de '+real(x.prev)));
         topo.append(info, val);
         el.appendChild(topo);
 
@@ -2129,10 +2158,17 @@ function renderPlanejamento(){
 
         if(plnDetalhesAbertos.has(x.id)){
           const det = criar('div','pln-det');
-          det.innerHTML =
-            '<div><b>ID:</b> ' + x.id + ' · <b>Status:</b> ' + (x.status||'Em andamento') + '</div>' +
-            '<div><b>Ano base:</b> ' + (x.ano||anoSel) + ' · <b>Mês alvo:</b> ' + (x.mes_alvo||'—') + '</div>' +
-            '<div><b>Observação:</b> ' + (x.observacao||'Nenhuma') + '</div>';
+          [
+            ['Status', x.status || 'Em andamento'],
+            ['Ano base', String(x.ano || anoSel)],
+            ['Mês alvo', x.mes_alvo || '—'],
+            ['Abatido', real(x.abat)],
+            ['Observação', x.observacao || 'Nenhuma']
+          ].forEach(([k,v])=>{
+            const l = criar('div','lanc');
+            l.append(criar('span','',k), criar('b','',v));
+            det.appendChild(l);
+          });
           el.appendChild(det);
         }
 
