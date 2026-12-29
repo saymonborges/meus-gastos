@@ -235,6 +235,15 @@ button.pagar.feito{background:#2f6b4f;color:#fff}
 .pln-acoes button{border:1px solid #cbd6ce;background:#fff;color:#2b3a31;border-radius:9px;padding:7px 10px;font-size:12px;font-weight:700}
 .pln-acoes .btn-abater{border-color:#2b6cb0;color:#2b6cb0}
 .pln-acoes .btn-del{border-color:#e6c4c2;color:#a8403b}
+.pln-grupo{border:1px solid var(--line);border-left:5px solid #2b6cb0;border-radius:14px;overflow:hidden;margin-bottom:12px;background:#fff}
+.pln-grupo.ctx-recanto{border-left-color:#198754}
+.pln-grupo.ctx-albatroz{border-left-color:#5376bd}
+.pln-grupo.ctx-veiculo{border-left-color:#d97706}
+.pln-grupo.ctx-pessoal{border-left-color:#7a52b3}
+.pln-grupo-head{width:100%;border:0;background:#f7fbf8;padding:11px 13px;display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;font-weight:800}
+.pln-grupo-head small{display:block;font-weight:600;color:var(--muted);font-size:12px;margin-top:2px}
+.pln-grupo-body{padding:0 12px 10px}
+.pln-det{margin-top:8px;padding:9px 10px;border-radius:10px;background:#f8fbf9;border:1px solid var(--line);font-size:12px;color:#3f5146}
 </style>
 </head>
 <body>
@@ -1968,72 +1977,175 @@ async function carregarPlanejamento(forcar=false){
   renderPlanejamento();
 }
 
+const plnDetalhesAbertos = new Set();
+const plnGruposAbertos = new Set(['Recanto','Albatroz','Veículo','Pessoal']);
+
+function classeContextoPln(ctx){
+  const k = String(ctx||'').trim().toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+  if(k.includes('recanto')) return 'ctx-recanto';
+  if(k.includes('albatroz')) return 'ctx-albatroz';
+  if(k.includes('veicul') || k.includes('carro') || k.includes('moto')) return 'ctx-veiculo';
+  if(k.includes('pessoal')) return 'ctx-pessoal';
+  return '';
+}
+
 function renderPlanejamento(){
-  const tela=$('#resumoNovo');
+  const tela = $('#resumoNovo');
   if(!tela) return;
-  const antigo=$('#cardPlanejamento');
+  const antigo = $('#cardPlanejamento');
   if(antigo) antigo.remove();
 
-  const abertosP=plnItens.filter(x=>x.status!=='Concluído');
-  const totPrev=plnItens.reduce((t,x)=>t+Number(x.valor_previsto||0),0);
-  const totAbat=plnItens.reduce((t,x)=>t+Number(x.valor_abatido||0),0);
-  const restante=abertosP.reduce((t,x)=>t+Math.max(0,Number(x.valor_previsto||0)-Number(x.valor_abatido||0)),0);
-  const pct=totPrev>0?Math.min(100,Math.round(totAbat/totPrev*100)):0;
+  const anoSel = Number($('#ano').value);
+  const mesSel = Number($('#mes').value) + 1;
+  const chaveAte = anoSel + '-' + String(mesSel).padStart(2,'0');
 
-  const wrap=criar('section','pln-wrap'); wrap.id='cardPlanejamento';
-  const head=criar('button','pln-head'); head.type='button';
-  const esq=criar('div');
-  esq.append(criar('strong','','Planejamento Anual ('+$('#ano').value+')'),criar('small','',abertosP.length+' abertos · Abatido '+real(totAbat)+' · '+pct+'%'));
-  head.append(esq,criar('span','money',real(restante)));
-  head.onclick=()=>{ plnAberto=!plnAberto; corpo.hidden=!plnAberto; };
+  const itensBase = plnItens.filter(x =>
+    plnFiltro === 'tudo' ? true : (plnFiltro === 'concluidos' ? x.status === 'Concluído' : x.status !== 'Concluído')
+  );
+
+  // Soma acumulada até o mês selecionado (se houver mes_alvo); itens sem mes_alvo entram no total do ano
+  const acumulados = itensBase.map(x => {
+    const alvo = String(x.mes_alvo || '').trim();
+    const ateAtual = !alvo || alvo <= chaveAte;
+    const prev = Number(x.valor_previsto || 0);
+    const abat = Number(x.valor_abatido || 0);
+    return { ...x, ateAtual, prev, abat, rest: Math.max(0, prev - abat) };
+  });
+
+  const totPrev = acumulados.reduce((t,x)=>t+x.prev,0);
+  const totAbat = acumulados.reduce((t,x)=>t+x.abat,0);
+  const totAtePrev = acumulados.filter(x=>x.ateAtual).reduce((t,x)=>t+x.prev,0);
+  const totAteRest = acumulados.filter(x=>x.ateAtual).reduce((t,x)=>t+x.rest,0);
+  const abertosQtd = plnItens.filter(x=>x.status!=='Concluído').length;
+  const pct = totPrev > 0 ? Math.min(100, Math.round(totAbat/totPrev*100)) : 0;
+
+  const wrap = criar('section','pln-wrap'); wrap.id = 'cardPlanejamento';
+  const head = criar('button','pln-head'); head.type = 'button';
+  const esq = criar('div');
+  esq.append(
+    criar('strong','','Planejamento Anual ('+anoSel+')'),
+    criar('small','',abertosQtd+' abertos · Acum. até '+chaveAte+': '+real(totAtePrev)+' · Abatido '+real(totAbat)+' · '+pct+'%')
+  );
+  head.append(esq, criar('span','money', real(totAteRest)));
+  head.onclick = () => { plnAberto = !plnAberto; corpo.hidden = !plnAberto; };
   wrap.appendChild(head);
 
-  const corpo=criar('div','pln-body'); corpo.hidden=!plnAberto;
-  const barra=criar('div','progress'); barra.style.margin='0 0 12px'; barra.appendChild(criar('i')).style.width=pct+'%';
+  const corpo = criar('div','pln-body'); corpo.hidden = !plnAberto;
+  const barra = criar('div','progress'); barra.style.margin = '0 0 12px';
+  barra.appendChild(criar('i')).style.width = pct + '%';
   corpo.appendChild(barra);
 
-  const tabs=criar('div','tabs');
+  const tabs = criar('div','tabs');
   [['abertos','Abertos'],['concluidos','Concluídos'],['tudo','Tudo']].forEach(([k,rot])=>{
-    const b=criar('button',plnFiltro===k?'active':'',rot); b.type='button';
-    b.onclick=()=>{ plnFiltro=k; renderPlanejamento(); };
+    const b = criar('button', plnFiltro===k ? 'active' : '', rot);
+    b.type = 'button';
+    b.onclick = () => { plnFiltro = k; renderPlanejamento(); };
     tabs.appendChild(b);
   });
   corpo.appendChild(tabs);
 
-  const btnNovo=criar('button','primarybtn','+ Novo item de planejamento'); btnNovo.type='button'; btnNovo.style.margin='0 0 12px';
-  btnNovo.onclick=()=>abrirModalPln(null);
+  const btnNovo = criar('button','primarybtn','+ Novo item de planejamento');
+  btnNovo.type = 'button'; btnNovo.style.margin = '0 0 12px';
+  btnNovo.onclick = () => abrirModalPln(null);
   corpo.appendChild(btnNovo);
 
-  const visiveis=plnItens.filter(x=>plnFiltro==='tudo'?true:(plnFiltro==='concluidos'?x.status==='Concluído':x.status!=='Concluído'));
-  if(!visiveis.length) corpo.appendChild(criar('div','empty','Nenhum item neste filtro.'));
-  visiveis.forEach(x=>{
-    const rest=Math.max(0,Number(x.valor_previsto||0)-Number(x.valor_abatido||0));
-    const pItem=x.valor_previsto>0?Math.min(100,Math.round(x.valor_abatido/x.valor_previsto*100)):0;
-    const el=criar('div','pln-item'), topo=criar('div','pln-topo'), info=criar('div');
-    info.append(criar('b','',x.descricao),criar('div','pln-tags',x.contexto+' · '+x.tipo+(x.mes_alvo?' · Alvo '+x.mes_alvo:'')+' · '+x.prioridade));
-    if(x.lancado_mes) info.appendChild(criar('span','pln-selo','Efetivado: '+x.lancado_mes));
-    const val=criar('div','money',real(rest)); val.appendChild(criar('small','','de '+real(x.valor_previsto)));
-    topo.append(info,val); el.appendChild(topo);
+  if(!acumulados.length){
+    corpo.appendChild(criar('div','empty','Nenhum item neste filtro.'));
+  } else {
+    const mapa = new Map();
+    acumulados.forEach(x => {
+      const ctx = String(x.contexto || 'Outros').trim() || 'Outros';
+      if(!mapa.has(ctx)) mapa.set(ctx, []);
+      mapa.get(ctx).push(x);
+    });
 
-    const bp=criar('div','progress'); bp.style.height='6px'; bp.appendChild(criar('i')).style.width=pItem+'%'; el.appendChild(bp);
-    const acoes=criar('div','pln-acoes');
-    if(x.status!=='Concluído'){
-      const bAb=criar('button','btn-abater','Abater / Pagar'); bAb.type='button'; bAb.onclick=()=>abrirModalAbater(x); acoes.appendChild(bAb);
-    }
-    const bEd=criar('button','','Editar'); bEd.type='button'; bEd.onclick=()=>abrirModalPln(x);
-    const bEx=criar('button','btn-del','Excluir'); bEx.type='button';
-    bEx.onclick=async()=>{
-      if(!confirm('Excluir "'+x.descricao+'"?')) return;
-      await chamarAPI('excluirPlanejamento',x.id);
-      await carregarPlanejamento(true);
-    };
-    acoes.append(bEd,bEx); el.appendChild(acoes); corpo.appendChild(el);
-  });
+    const ordemCtx = [...mapa.keys()].sort((a,b)=>a.localeCompare(b,'pt-BR'));
+    ordemCtx.forEach(ctx => {
+      const listaCtx = mapa.get(ctx);
+      const gPrev = listaCtx.reduce((t,x)=>t+x.prev,0);
+      const gAbat = listaCtx.reduce((t,x)=>t+x.abat,0);
+      const gRest = listaCtx.reduce((t,x)=>t+x.rest,0);
+      const gAteRest = listaCtx.filter(x=>x.ateAtual).reduce((t,x)=>t+x.rest,0);
+
+      const grupo = criar('div','pln-grupo '+classeContextoPln(ctx));
+      const gHead = criar('button','pln-grupo-head'); gHead.type = 'button';
+      const gEsq = criar('div');
+      gEsq.append(
+        criar('span','',ctx+' ('+listaCtx.length+')'),
+        criar('small','','Prev. '+real(gPrev)+' · Abatido '+real(gAbat)+' · Até '+chaveAte+': '+real(gAteRest))
+      );
+      gHead.append(gEsq, criar('span','money', real(gRest)));
+      const abertoGrupo = plnGruposAbertos.has(ctx);
+      const gBody = criar('div','pln-grupo-body'); gBody.hidden = !abertoGrupo;
+      gHead.onclick = () => {
+        if(plnGruposAbertos.has(ctx)) plnGruposAbertos.delete(ctx);
+        else plnGruposAbertos.add(ctx);
+        renderPlanejamento();
+      };
+      grupo.append(gHead, gBody);
+
+      listaCtx.forEach(x => {
+        const pItem = x.prev > 0 ? Math.min(100, Math.round(x.abat/x.prev*100)) : 0;
+        const el = criar('div','pln-item');
+        const topo = criar('div','pln-topo');
+        const info = criar('div');
+        info.append(
+          criar('b','',x.descricao),
+          criar('div','pln-tags', x.tipo + (x.mes_alvo ? ' · Alvo '+x.mes_alvo : '') + ' · ' + x.prioridade + (x.ateAtual ? '' : ' · Futuro'))
+        );
+        if(x.lancado_mes) info.appendChild(criar('span','pln-selo','Efetivado: '+x.lancado_mes));
+        const val = criar('div','money', real(x.rest));
+        val.appendChild(criar('small','','abat. '+real(x.abat)+' / '+real(x.prev)));
+        topo.append(info, val);
+        el.appendChild(topo);
+
+        const bp = criar('div','progress'); bp.style.height = '6px';
+        bp.appendChild(criar('i')).style.width = pItem + '%';
+        el.appendChild(bp);
+
+        const acoes = criar('div','pln-acoes');
+        if(x.status !== 'Concluído'){
+          const bAb = criar('button','btn-abater','Abater / Pagar');
+          bAb.type = 'button'; bAb.onclick = () => abrirModalAbater(x);
+          acoes.appendChild(bAb);
+        }
+        const bDet = criar('button','','Detalhes');
+        bDet.type = 'button';
+        bDet.onclick = () => {
+          if(plnDetalhesAbertos.has(x.id)) plnDetalhesAbertos.delete(x.id);
+          else plnDetalhesAbertos.add(x.id);
+          renderPlanejamento();
+        };
+        const bEd = criar('button','','Editar'); bEd.type = 'button'; bEd.onclick = () => abrirModalPln(x);
+        const bEx = criar('button','btn-del','Excluir'); bEx.type = 'button';
+        bEx.onclick = async () => {
+          if(!confirm('Excluir "'+x.descricao+'"?')) return;
+          await chamarAPI('excluirPlanejamento', x.id);
+          await carregarPlanejamento(true);
+        };
+        acoes.append(bDet, bEd, bEx);
+        el.appendChild(acoes);
+
+        if(plnDetalhesAbertos.has(x.id)){
+          const det = criar('div','pln-det');
+          det.innerHTML =
+            '<div><b>ID:</b> ' + x.id + ' · <b>Status:</b> ' + (x.status||'Em andamento') + '</div>' +
+            '<div><b>Ano base:</b> ' + (x.ano||anoSel) + ' · <b>Mês alvo:</b> ' + (x.mes_alvo||'—') + '</div>' +
+            '<div><b>Observação:</b> ' + (x.observacao||'Nenhuma') + '</div>';
+          el.appendChild(det);
+        }
+
+        gBody.appendChild(el);
+      });
+
+      corpo.appendChild(grupo);
+    });
+  }
 
   wrap.appendChild(corpo);
   tela.appendChild(wrap);
 }
-
 function abrirModalPln(item){
   const f=$('#formPlanejamento'); f.reset();
   f.querySelector('[name=id]').value=item?item.id:'';
