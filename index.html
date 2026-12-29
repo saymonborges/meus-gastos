@@ -395,9 +395,20 @@ button.pagar.feito{background:#2f6b4f;color:#fff}
     <input type="hidden" name="id">
     <label>Descrição</label><input name="descricao" placeholder="Ex.: IPVA, Janela Cozinha..." required>
     <label>Contexto</label>
-    <select name="contexto"><option>Recanto</option><option>Albatroz</option><option>Veículo</option><option>Pessoal</option></select>
+    <select name="contexto">
+      <option>Recanto</option>
+      <option>Veículo</option>
+      <option>Pessoal</option>
+      <option>Obra</option>
+      <option>Saúde</option>
+    </select>
     <label>Tipo</label>
-    <select name="tipo"><option>Compra</option><option>Obrigação</option></select>
+    <select name="tipo">
+      <option>Compra</option>
+      <option>Pagammento</option>
+      <option>Reserva</option>
+      <option>Manutenção</option>
+    </select>
     <label>Valor previsto (R$)</label><input name="valor_previsto" required>
     <label>Mês alvo</label><input type="month" name="mes_alvo">
     <label>Prioridade</label>
