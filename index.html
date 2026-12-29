@@ -2024,14 +2024,28 @@ function renderPlanejamento(){
   const abertosQtd = plnItens.filter(x=>x.status!=='Concluído').length;
   const pct = totPrev > 0 ? Math.min(100, Math.round(totAbat/totPrev*100)) : 0;
 
+  const saldoDisponivel = Number(resumoAtual?.saldo || 0);
+  const faltarArrecadar = Math.max(0, totRest - Math.max(0, saldoDisponivel));
+  const mesesRestantes = Math.max(1, 13 - mesSel);
+  const metaMensal = faltarArrecadar / mesesRestantes;
+
   const wrap = criar('section','pln-wrap'); wrap.id = 'cardPlanejamento';
   const head = criar('button','pln-head'); head.type = 'button';
   const esq = criar('div');
   esq.append(
     criar('strong','','Planejamento Anual ('+anoSel+')'),
-    criar('small','',abertosQtd+' abertos · Abatido '+real(totAbat)+' de '+real(totPrev)+' · '+pct+'%')
+    criar('small','',abertosQtd+' abertos · Falta arrecadar · ~'+real(metaMensal)+'/mês · Abatido '+pct+'%')
   );
-  head.append(esq, criar('span','money', real(totAteRest)));
+  const dir = criar('div');
+  dir.style.textAlign = 'right';
+  const valPrincipal = criar('span','money', real(faltarArrecadar));
+  valPrincipal.style.fontSize = '18px';
+  const subDir = criar('small','faltar-sub','de '+real(totPrev)+' previsto');
+  subDir.style.display = 'block';
+  subDir.style.fontSize = '11px';
+  subDir.style.opacity = '.8';
+  dir.append(valPrincipal, subDir);
+  head.append(esq, dir);
   head.onclick = () => { plnAberto = !plnAberto; corpo.hidden = !plnAberto; };
   wrap.appendChild(head);
 
@@ -2042,7 +2056,7 @@ function renderPlanejamento(){
     ['Previsto no ano', real(totPrev), ''],
     ['Acumulado até '+chaveAte, real(totAtePrev), ''],
     ['(−) Já abatido', real(totAbat), ''],
-    ['Saldo restante (ano)', real(totRest), 'total']
+    ['Falta arrecadar (ano)', real(faltarArrecadar), 'total']
   ].forEach(([rot,val,cls])=>{
     const l = criar('div','lanc '+cls);
     l.append(criar('span','',rot), criar('b','',val));
