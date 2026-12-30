@@ -485,10 +485,9 @@ function fecharInfo(nomeCartao) {
 }
 
 function dataVencimentoCartao(nomeCartao, mes0 = Number($('#mes').value), ano = Number($('#ano').value)) {
-  const { fecha, vence } = fecharInfo(nomeCartao);
+  const { vence } = fecharInfo(nomeCartao);
   if (!vence) return null;
-  const mesVenc = (fecha && vence < fecha) ? mes0 + 1 : mes0;
-  return new Date(ano, mesVenc, vence, 12, 0, 0);
+  return new Date(ano, mes0, vence, 12, 0, 0);
 }
 
 function formatarDataBR(d) {
