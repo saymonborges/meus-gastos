@@ -1461,7 +1461,7 @@ function resumoNovo(r){
     tela.appendChild(al);
   }
 
-  const DIAS_ALERTA_VENC = 5; // altere aqui para o número de dias que quiser
+  const DIAS_ALERTA_VENC = 6; // altere aqui para o número de dias que quiser
 
   const abertosVenc = [
     ...todosFixos.filter(c => !c.pago).map(c => ({ nome: c.nome, data: c.venc, valor: Number(c.valor) })),
