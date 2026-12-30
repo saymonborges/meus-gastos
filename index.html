@@ -1461,21 +1461,46 @@ function resumoNovo(r){
     tela.appendChild(al);
   }
 
-  const abertosVenc=[
-    ...todosFixos.filter(c=>!c.pago).map(c=>({nome:c.nome,data:c.venc,valor:Number(c.valor)})),
-    ...cartoes.filter(c=>!c.pago&&c.nomes.length).map(c=>({
-      nome:'Fatura '+c.nome,
-      data:formatarDataBR(dataVencimentoCartao(c.nome,mes0,ano))||vencimento(c,mes0,ano),
-      valor:c.total
+  const abertosVenc = [
+    ...todosFixos.filter(c => !c.pago).map(c => ({ nome: c.nome, data: c.venc, valor: Number(c.valor) })),
+    ...cartoes.filter(c => !c.pago && c.nomes.length).map(c => ({
+      nome: 'Fatura ' + c.nome,
+      data: formatarDataBR(dataVencimentoCartao(c.nome, mes0, ano)) || vencimento(c, mes0, ano),
+      valor: c.total
     }))
-  ].map(x=>({...x,d:diasAte(x.data)})).filter(x=>x.d!==null&&x.d<=15).sort((a,b)=>a.d-b.d);
+  ]
+    .map(x => ({ ...x, d: diasAte(x.data) }))
+    .filter(x => x.d !== null && x.d <= 15)
+    .sort((a, b) => a.d - b.d || b.valor - a.valor);
 
-  if(abertosVenc.length){
-    const d=abertosVenc[0].d;
-    const juntos=abertosVenc.filter(x=>x.d===d);
-    const al=criar('div','alerta-venc'+(d<=3?' urgente':''));
-    al.append(criar('span','',(juntos.length>2?juntos.length+' contas':juntos.map(x=>x.nome).join(' e '))+' · '+prazo(d)),criar('b','',real(juntos.reduce((t,x)=>t+x.valor,0))));
-    tela.appendChild(al);
+  if (abertosVenc.length) {
+    const minD = abertosVenc[0].d;
+    const al = criar('button', 'alerta-venc' + (minD <= 3 ? ' urgente' : ''));
+    al.type = 'button';
+    al.style.width = '100%';
+    al.style.textAlign = 'left';
+    al.append(
+      criar('span', '', prazo(minD) + ' (' + abertosVenc.length + ') ▾'),
+      criar('b', '', real(abertosVenc.reduce((t, x) => t + x.valor, 0)))
+    );
+
+    const detVenc = criar('div', 'conta-detalhes');
+    detVenc.hidden = true;
+    detVenc.style.marginTop = '-8px';
+    detVenc.style.marginBottom = '12px';
+
+    const ul = document.createElement('ul');
+    ul.style.cssText = 'margin:6px 0 0;padding-left:18px';
+    abertosVenc.forEach(x => {
+      const li = document.createElement('li');
+      li.style.margin = '6px 0';
+      li.textContent = `${x.nome} — vence ${x.data} (${prazo(x.d)}) · ${real(x.valor)}`;
+      ul.appendChild(li);
+    });
+    detVenc.appendChild(ul);
+
+    al.onclick = () => { detVenc.hidden = !detVenc.hidden; };
+    tela.append(al, detVenc);
   }
 
   const cardFalta=criar('div','resumo-card');
