@@ -1461,6 +1461,8 @@ function resumoNovo(r){
     tela.appendChild(al);
   }
 
+  const DIAS_ALERTA_VENC = 5; // altere aqui para o número de dias que quiser
+
   const abertosVenc = [
     ...todosFixos.filter(c => !c.pago).map(c => ({ nome: c.nome, data: c.venc, valor: Number(c.valor) })),
     ...cartoes.filter(c => !c.pago && c.nomes.length).map(c => ({
@@ -1470,12 +1472,12 @@ function resumoNovo(r){
     }))
   ]
     .map(x => ({ ...x, d: diasAte(x.data) }))
-    .filter(x => x.d !== null && x.d <= 3)
+    .filter(x => x.d !== null && x.d <= DIAS_ALERTA_VENC)
     .sort((a, b) => a.d - b.d || b.valor - a.valor);
 
   if (abertosVenc.length) {
     const minD = abertosVenc[0].d;
-    const al = criar('button', 'alerta-venc urgente');
+    const al = criar('button', 'alerta-venc' + (minD <= 3 ? ' urgente' : ''));
     al.type = 'button';
     al.style.width = '100%';
     al.style.textAlign = 'left';
