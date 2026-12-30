@@ -469,6 +469,35 @@ const CARTOES = [
   {nome:'Bradesco',busca:/bradesco/i,tema:'tema-br',dia:'05'}
 ];
 
+let fechamentosCartoes = {};
+
+function fecharInfo(nomeCartao) {
+  const nome = String(nomeCartao || '').trim().toLowerCase();
+  const base = CARTOES.find(c => c.nome.toLowerCase() === nome);
+  const chave = Object.keys(fechamentosCartoes || {}).find(
+    k => k.trim().toLowerCase() === nome
+  );
+  const rem = chave ? fechamentosCartoes[chave] : null;
+  return {
+    fecha: Number(rem?.fecha || 0) || null,
+    vence: Number(rem?.vence || base?.dia || 0) || null
+  };
+}
+
+function dataVencimentoCartao(nomeCartao, mes0 = Number($('#mes').value), ano = Number($('#ano').value)) {
+  const { fecha, vence } = fecharInfo(nomeCartao);
+  if (!vence) return null;
+  const mesVenc = (fecha && vence < fecha) ? mes0 + 1 : mes0;
+  return new Date(ano, mesVenc, vence, 12, 0, 0);
+}
+
+function formatarDataBR(d) {
+  if (!d) return '';
+  return String(d.getDate()).padStart(2, '0') + '/' +
+    String(d.getMonth() + 1).padStart(2, '0') + '/' +
+    d.getFullYear();
+}
+
 const real = v => Number(v || 0).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});
 const somar = itens => (itens || []).reduce((t,x)=>t+Number(x.valor||0),0);
 
@@ -666,6 +695,8 @@ async function carregar(){
     if(pedido!==ultimoPedido) return;
     if(!resposta || typeof resposta!=='object') throw new Error('Resumo vazio ou inválido.');
 
+    fechamentosCartoes = resposta.fechamentos || {};
+
     const r={
       ...resposta,
       cartoes:resposta.cartoes||{},
@@ -748,7 +779,10 @@ const grupos=r=>[
   {titulo:'Recebido Dependentes',tema:'tema-dep',itens:(r.lista||[]).filter(dependente)},
   {titulo:'Caixa Albatroz',tema:'tema-albatroz',itens:(r.lista||[]).filter(x=>!dependente(x)&&!ehSaida(x)&&caixaAlbatroz(x))}
 ];
-const vencimento=c=>'Vencimento: '+c.dia+'/'+String(Number($('#mes').value)+1).padStart(2,'0')+'/'+$('#ano').value;
+const vencimento=(c,mes0=Number($('#mes').value),ano=Number($('#ano').value))=>{
+  const d=dataVencimentoCartao(c.nome,mes0,ano);
+  return 'Vencimento: '+(d?formatarDataBR(d):(c.dia+'/'+String(mes0+1).padStart(2,'0')+'/'+ano));
+};
 
 const SELOS={
   'C6':['logo-c6.png','C6','#222','#fff'],
@@ -1342,8 +1376,10 @@ function resumoNovo(r){
   const tela=$('#resumoNovo');
   tela.innerHTML='';
 
-  const periodo=$('#ano').value+'-'+$('#mes').value;
-  const separa=Number($('#ano').value)>=2027;
+  const mes0=Number($('#mes').value);
+  const ano=Number($('#ano').value);
+  const periodo=ano+'-'+mes0;
+  const separa=ano>=2027;
   const meus=grupos(r)[0].itens.filter(x=>!noProprioMes(x));
   const deps=grupos(r)[1].itens;
   const saidas=r.lista.filter(x=>!dependente(x)&&ehSaida(x)&&!noProprioMes(x));
@@ -1379,7 +1415,7 @@ function resumoNovo(r){
       const chave=['dep',periodo,'cartao-'+nomeDep.toLowerCase()].join('|');
       recebidosCompras.push({
         descricao:desc, valor:info.valor,
-        data:info.data||('01/'+String(Number($('#mes').value)+1).padStart(2,'0')+'/'+$('#ano').value),
+        data:info.data||('01/'+String(mes0+1).padStart(2,'0')+'/'+ano),
         chave, antiga:'', ok:marcado(r,chave,''), ref:null
       });
     }
@@ -1427,7 +1463,11 @@ function resumoNovo(r){
 
   const abertosVenc=[
     ...todosFixos.filter(c=>!c.pago).map(c=>({nome:c.nome,data:c.venc,valor:Number(c.valor)})),
-    ...cartoes.filter(c=>!c.pago&&c.nomes.length).map(c=>({nome:'Fatura '+c.nome,data:vencimento(c),valor:c.total}))
+    ...cartoes.filter(c=>!c.pago&&c.nomes.length).map(c=>({
+      nome:'Fatura '+c.nome,
+      data:formatarDataBR(dataVencimentoCartao(c.nome,mes0,ano))||vencimento(c,mes0,ano),
+      valor:c.total
+    }))
   ].map(x=>({...x,d:diasAte(x.data)})).filter(x=>x.d!==null&&x.d<=15).sort((a,b)=>a.d-b.d);
 
   if(abertosVenc.length){
@@ -1467,7 +1507,7 @@ function resumoNovo(r){
   tela.appendChild(cardSaldo);
 
   const antigos=(x,y)=>ordem(x.data)-ordem(y.data);
-  const dia1='01/'+String(Number($('#mes').value)+1).padStart(2,'0')+'/'+$('#ano').value;
+  const dia1='01/'+String(mes0+1).padStart(2,'0')+'/'+ano;
   const tabela=(corpo,itens,cor,total)=>{
     const lin=(d,n,v,classe,ref)=>{
       const l=criar('div','razao-lin '+(classe||''));
@@ -1584,7 +1624,9 @@ function resumoNovo(r){
     const toggle=criar('button','conta-toggle'); toggle.type='button';
     const seloHolder=criar('span',''); porSelo(seloHolder,c.nome);
     const meta=criar('div','conta-meta');
-    meta.append(criar('strong','',c.nome),criar('small','',c.pago?'✓ Paga · vence '+c.dia+'/'+String(Number($('#mes').value)+1).padStart(2,'0'):'vence '+c.dia+'/'+String(Number($('#mes').value)+1).padStart(2,'0')));
+    const dV=dataVencimentoCartao(c.nome,mes0,ano);
+    const rotV=dV?formatarDataBR(dV).slice(0,5):(c.dia+'/'+String(mes0+1).padStart(2,'0'));
+    meta.append(criar('strong','',c.nome),criar('small','',c.pago?'✓ Paga · vence '+rotV:'vence '+rotV));
     toggle.append(seloHolder.firstChild||criar('span',''),meta,criar('span','money',real(c.total).replace('R$\u00a0','')));
 
     const detalhes=criar('div','conta-detalhes');
