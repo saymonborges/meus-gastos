@@ -1470,12 +1470,12 @@ function resumoNovo(r){
     }))
   ]
     .map(x => ({ ...x, d: diasAte(x.data) }))
-    .filter(x => x.d !== null && x.d <= 15)
+    .filter(x => x.d !== null && x.d <= 3)
     .sort((a, b) => a.d - b.d || b.valor - a.valor);
 
   if (abertosVenc.length) {
     const minD = abertosVenc[0].d;
-    const al = criar('button', 'alerta-venc' + (minD <= 3 ? ' urgente' : ''));
+    const al = criar('button', 'alerta-venc urgente');
     al.type = 'button';
     al.style.width = '100%';
     al.style.textAlign = 'left';
@@ -1502,7 +1502,6 @@ function resumoNovo(r){
     al.onclick = () => { detVenc.hidden = !detVenc.hidden; };
     tela.append(al, detVenc);
   }
-
   const cardFalta=criar('div','resumo-card');
   const pct=pagos+falta>0?Math.round(pagos/(pagos+falta)*100):0;
   cardFalta.append(criar('div','label','Contas a Pagar Saymon'),criar('div','falta-big'+(falta<=0.004?' zero':''),real(falta)));
