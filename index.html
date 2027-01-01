@@ -487,31 +487,56 @@ const CARTOES = [
 ];
 
 let fechamentosCartoes = {};
-
-// Histórico de vigência por cartão (MM-AAAA).
-// Exemplo:
-// 'C6': [
-//   { desde: '01-2026', fecha: 23, vence: 4 },
-//   { desde: '02-2027', fecha: 28, vence: 10 }
-// ]
-const HISTORICO_FECHAMENTOS = {
-  // 'C6': [
-  //   { desde: '01-2026', fecha: 23, vence: 4 },
-  //   { desde: '02-2027', fecha: 28, vence: 10 }
-  // ]
-};
+let historicoFechamentosRemoto = {};
 
 function normalizarPeriodoMMAAAA(valor) {
   const s = String(valor || '').trim();
   let m = /^(\d{2})[-/](\d{4})$/.exec(s);
-  if (m) return `${m[2]}-${m[1]}`;
+  if (m) {
+    const mes = Number(m[1]);
+    if (mes >= 1 && mes <= 12) return `${m[2]}-${String(mes).padStart(2, '0')}`;
+    return '';
+  }
   m = /^(\d{4})[-/](\d{2})$/.exec(s);
-  if (m) return `${m[1]}-${m[2]}`;
+  if (m) {
+    const mes = Number(m[2]);
+    if (mes >= 1 && mes <= 12) return `${m[1]}-${String(mes).padStart(2, '0')}`;
+    return '';
+  }
   return '';
 }
 
 function chavePeriodo(mes0, ano) {
   return `${String(mes0 + 1).padStart(2, '0')}-${ano}`;
+}
+
+function absorverFechamentos(resposta) {
+  fechamentosCartoes = resposta?.fechamentos || {};
+  historicoFechamentosRemoto = resposta?.historicoFechamentos || {};
+
+  // Se o backend enviar `fechamentos` como array de linhas [{ cartao, fecha, vence, desde }]
+  if (Array.isArray(resposta?.fechamentos)) {
+    const mapaAtual = {};
+    const mapaHist = {};
+
+    resposta.fechamentos.forEach(item => {
+      const nome = String(item?.cartao || item?.nome || '').trim();
+      if (!nome) return;
+      const fecha = Number(item?.fecha || 0) || null;
+      const vence = Number(item?.vence || 0) || null;
+      const desde = String(item?.desde || '').trim();
+
+      if (!desde) {
+        mapaAtual[nome] = { fecha, vence };
+      } else {
+        mapaHist[nome] = mapaHist[nome] || [];
+        mapaHist[nome].push({ desde, fecha, vence });
+      }
+    });
+
+    fechamentosCartoes = mapaAtual;
+    historicoFechamentosRemoto = mapaHist;
+  }
 }
 
 function fecharInfo(nomeCartao, mes0 = Number($('#mes').value), ano = Number($('#ano').value)) {
@@ -525,10 +550,10 @@ function fecharInfo(nomeCartao, mes0 = Number($('#mes').value), ano = Number($('
   let fecha = Number(rem?.fecha || base?.fecha || 0) || null;
   let vence = Number(rem?.vence || base?.dia || 0) || null;
 
-  const histKey = Object.keys(HISTORICO_FECHAMENTOS).find(
+  const histKey = Object.keys(historicoFechamentosRemoto || {}).find(
     k => k.trim().toLowerCase() === nome
   );
-  const regras = histKey ? HISTORICO_FECHAMENTOS[histKey] : null;
+  const regras = histKey ? historicoFechamentosRemoto[histKey] : null;
 
   if (Array.isArray(regras) && regras.length) {
     const alvoOrd = normalizarPeriodoMMAAAA(chavePeriodo(mes0, ano));
@@ -763,7 +788,7 @@ async function carregar(){
     if(pedido!==ultimoPedido) return;
     if(!resposta || typeof resposta!=='object') throw new Error('Resumo vazio ou inválido.');
 
-    fechamentosCartoes = resposta.fechamentos || {};
+    absorverFechamentos(resposta);
 
     const r={
       ...resposta,
