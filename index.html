@@ -253,17 +253,18 @@ button.pagar.feito{background:#2f6b4f;color:#fff}
 .pn-bx{display:block;margin:6px 0 0 auto;min-height:40px;min-width:88px;border:1px solid #2f6b4f;border-radius:10px;background:#fff;color:#2f6b4f;font-size:13px;font-weight:750}
 .pn-bx.feito{background:#2f6b4f;color:#fff}
 /* lista de demandas compacta, agrupada por mês */
-.pn-resumo{padding:10px 4px;font-size:13px;color:var(--muted);border-bottom:1px solid var(--line)}
+.pn-resumo{padding:10px 4px;font-size:14px;color:var(--muted);border-bottom:1px solid var(--line)}
 .pn-filtros{display:flex;gap:6px;margin:10px 0;align-items:center}
 .pn-filtros .tabs{flex:1;margin:0}
-.pn-filtros .tabs button{min-height:40px;padding:6px 3px;font-size:13px}
-.pn-mais{flex:0 0 44px;min-height:40px;border:0;border-radius:11px;background:var(--green);color:#fff;font-size:24px;font-weight:700}
-.pn-mes{display:flex;justify-content:space-between;gap:10px;padding:9px 8px;background:#cfe3d6;color:#174d33;font-size:13px;font-weight:800;text-transform:uppercase;border:1px solid #bcd3c4}
-.pn-r.it{grid-template-columns:44px minmax(0,1fr) auto 40px;gap:8px;padding:8px}
+.pn-filtros .tabs button{min-height:42px;padding:6px 4px;font-size:14px}
+.pn-mais{flex:0 0 44px;min-height:42px;border:0;border-radius:11px;background:var(--green);color:#fff;font-size:24px;font-weight:700}
+.pn-mes{display:flex;justify-content:space-between;gap:10px;padding:10px 10px;background:#cfe3d6;color:#174d33;font-size:14px;font-weight:800;text-transform:uppercase;border:1px solid #bcd3c4}
+.pn-r{font-size:15.5px;line-height:1.25}
+.pn-r.cab{font-size:14px}
+.pn-r.it{grid-template-columns:52px minmax(0,1fr) auto 42px;gap:8px;padding:10px 8px}
 .pn-r.it span:nth-child(3){text-align:right;white-space:nowrap}
-.pn-ok{width:40px;height:40px;border:1px solid #2f6b4f;border-radius:10px;background:#fff;color:#2f6b4f;font-size:18px;font-weight:800}
+.pn-ok{width:42px;height:42px;border:1px solid #2f6b4f;border-radius:10px;background:#fff;color:#2f6b4f;font-size:19px;font-weight:800}
 .pn-ok.feito{background:#2f6b4f;color:#fff}
-.pn-r.venc span{color:#b3332d}
 </style>
 </head>
 <body>
@@ -439,7 +440,7 @@ button.pagar.feito{background:#2f6b4f;color:#fff}
       <option>Manutenção</option>
     </select>
     <label>Valor previsto (R$)</label><input name="valor_previsto" required>
-    <label>Data alvo</label><input type="date" name="mes_alvo">
+    <label>Data de criação</label><input type="date" name="mes_alvo">
     <label>Prioridade</label>
     <select name="prioridade"><option>Alta</option><option selected>Média</option><option>Baixa</option></select>
     <label>Observação</label><input name="observacao" placeholder="Opcional">
@@ -2071,6 +2072,17 @@ const cachePlanejamento = new Map();
 let plnItens = [], plnFiltro = 'abertos';
 let plnSel = null, plnVer = false;
 
+const CHAVE_CONCLUSAO_PLN = 'meus_gastos_pln_conclusao';
+const datasConclusaoPln = (() => {
+  try { return JSON.parse(localStorage.getItem(CHAVE_CONCLUSAO_PLN)) || {}; }
+  catch (e) { return {}; }
+})();
+function salvarDataConclusaoPln(id, isoData) {
+  if (!id) return;
+  datasConclusaoPln[String(id)] = isoData;
+  try { localStorage.setItem(CHAVE_CONCLUSAO_PLN, JSON.stringify(datasConclusaoPln)); } catch (e) {}
+}
+
 const mesSelChave = () => $('#ano').value+'-'+String(Number($('#mes').value)+1).padStart(2,'0');
 const isoDataPln = s => {
   s = String(s||'');
@@ -2106,7 +2118,10 @@ function renderPlanejamento(){
   const ano = $('#ano').value;
   const itens = plnItens.map(x=>{
     const prev = Number(x.valor_previsto||0), abat = Number(x.valor_abatido||0);
-    return { ...x, prev, abat, rest: abertoPln(x) ? Math.max(0, prev-abat) : 0, data: isoDataPln(x.mes_alvo) };
+    const dataCriacao = isoDataPln(x.data_criacao || x.mes_alvo);
+    const dataConclusao = !abertoPln(x) ? isoDataPln(x.data_conclusao || datasConclusaoPln[String(x.id)] || '') : '';
+    const dataExibida = (!abertoPln(x) && dataConclusao) ? dataConclusao : dataCriacao;
+    return { ...x, prev, abat, rest: abertoPln(x) ? Math.max(0, prev-abat) : 0, dataCriacao, dataConclusao, data: dataExibida };
   }).sort((a,b)=>(a.data||'9').localeCompare(b.data||'9'));
 
   const soma = (l,c) => l.reduce((t,x)=>t+x[c], 0);
@@ -2140,7 +2155,8 @@ function renderPlanejamento(){
 
   const lista = itens.filter(x=>plnFiltro==='tudo' || (plnFiltro==='abertos')===abertoPln(x));
   const linha3 = (a,b,c,cls,tag='div') => { const d=add(corpo,tag,'pn-r '+cls); d.append(criar('span','',a), criar('span','',b), criar('span','',c)); return d; };
-  linha3('Data','Demanda','Saldo','it cab').appendChild(criar('span'));
+  const tituloColData = plnFiltro === 'concluidos' ? 'Concl.' : 'Data';
+  linha3(tituloColData,'Demanda','Saldo','it cab').appendChild(criar('span'));
   if(!lista.length) add(corpo,'div','empty','Nenhuma demanda neste filtro.');
 
   let grupo = null, zebra = 0;
@@ -2153,9 +2169,9 @@ function renderPlanejamento(){
       h.append(criar('span','', m ? MESES[m-1]+' / '+a : 'Sem data'),
         criar('span','',real(soma(lista.filter(y=>y.data.slice(0,7)===mesItem),'rest'))));
     }
-    const venc = abertoPln(x) && x.data && x.data < hoje;
-    const r = linha3(x.data ? x.data.slice(8,10)+'/'+x.data.slice(5,7) : '—', x.descricao, real(x.rest),
-      'it '+(venc?'venc ':'')+(zebra++%2?'par ':'')+(plnSel===x.id?'on':''));
+    const dataCurta = x.data ? x.data.slice(8,10)+'/'+x.data.slice(5,7) : '—';
+    const r = linha3(dataCurta, x.descricao, real(x.rest),
+      'it '+(zebra++%2?'par ':'')+(plnSel===x.id?'on':''));
     const bx = criar('button','pn-ok'+(abertoPln(x)?'':' feito'),'✓');
     bx.type = 'button'; bx.disabled = !abertoPln(x);
     bx.setAttribute('aria-label',(!abertoPln(x)?'Baixado: ':x.tipo==='Compra'?'Comprei: ':'Paguei: ')+x.descricao);
@@ -2166,9 +2182,11 @@ function renderPlanejamento(){
     if(plnSel !== x.id) return;
 
     const d = add(corpo,'div','pn-d');
+    lin(d,'Criada em', dmyPln(x.dataCriacao));
+    if(!abertoPln(x) && x.dataConclusao) lin(d,'Concluída em', dmyPln(x.dataConclusao));
     lin(d,'Contexto / tipo', x.contexto+' / '+x.tipo);
     lin(d,'Prioridade', x.prioridade);
-    lin(d,'Situação', venc ? 'Vencido' : (x.status||'Em andamento'));
+    lin(d,'Situação', x.status||'Em andamento');
     lin(d,'Previsto', real(x.prev));
     lin(d,'(−) Abatido', real(x.abat));
     lin(d,'Saldo', real(x.rest), 't');
@@ -2185,23 +2203,6 @@ function renderPlanejamento(){
   });
 
   linha3('','Total',real(soma(lista,'rest')),'tot');
-  if(!itens.length){ tela.appendChild(wrap); return; }
-
-  add(corpo,'div','pn-h','Cronograma de reserva');
-  const ini = mesSelChave(), meses = new Map();
-  itens.filter(x=>x.rest>0 && x.data).forEach(x=>{
-    const k = x.data.slice(0,7) < ini ? ini : x.data.slice(0,7);
-    meses.set(k, (meses.get(k)||0) + x.rest);
-  });
-  let acum = 0, reserva = 0;
-  linha3('Mês','Vence no mês','Acumulado','cab');
-  [...meses].forEach(([k,val])=>{
-    acum += val;
-    const [a,m] = k.split('-').map(Number), [a0,m0] = ini.split('-').map(Number);
-    reserva = Math.max(reserva, acum / ((a - a0)*12 + m - m0 + 1));
-    linha3(String(m).padStart(2,'0')+'/'+a, real(val), real(acum), '');
-  });
-  lin(corpo,'Reservar por mês a partir de '+ini.split('-').reverse().join('/'), real(reserva), 't');
   tela.appendChild(wrap);
 }
 
@@ -2212,7 +2213,7 @@ function abrirModalPln(item){
   f.querySelector('[name=contexto]').value = item ? item.contexto : 'Recanto';
   f.querySelector('[name=tipo]').value = item ? item.tipo : 'Compra';
   f.querySelector('[name=valor_previsto]').value = item ? centavos.format(item.valor_previsto) : '';
-  f.querySelector('[name=mes_alvo]').value = item ? isoDataPln(item.mes_alvo) : isoDataPln(mesSelChave());
+  f.querySelector('[name=mes_alvo]').value = item ? isoDataPln(item.data_criacao || item.mes_alvo) : hoje;
   f.querySelector('[name=prioridade]').value = item ? item.prioridade : 'Média';
   f.querySelector('[name=observacao]').value = item ? item.observacao : '';
   $('#tituloDlgPln').textContent = item ? 'Editar item' : 'Novo item de Planejamento';
@@ -2248,6 +2249,7 @@ function abrirModalAbater(item){
   f.querySelector('[name=id]').value = item.id;
   f.querySelector('[name=valor]').value = centavos.format(rest);
   f.dataset.desc = item.descricao;
+  f.dataset.rest = String(rest);
   $('#boxPontePln').hidden = true;
   $('#infoAbaterPln').textContent = item.descricao+' · Restante: '+real(rest);
   $('#dlgAbaterPln').showModal();
@@ -2257,11 +2259,15 @@ $('#formAbaterPln').onsubmit = async e => {
   e.preventDefault();
   const f = e.target, d = valoresParaEnvio(f, Object.fromEntries(new FormData(f)));
   const valor = Number(d.valor||0); if(!(valor>0)) return;
+  const rest = Number(f.dataset.rest || 0);
   const efetivar = f.querySelector('[name=efetivar]').checked;
   const destino = d.destino || 'saida';
   const mesSel = mesSelChave();
 
   await chamarAPI('abaterPlanejamento', d.id, valor);
+  if (valor >= rest - 0.009) {
+    salvarDataConclusaoPln(d.id, hoje);
+  }
   $('#dlgAbaterPln').close();
 
   if(efetivar){
@@ -2279,7 +2285,7 @@ $('#formAbaterPln').onsubmit = async e => {
   }
   await carregarPlanejamento(true);
 };
-
+  
 /* PWA */
 let eventoInstalacao=null;
 const botaoInstalar=$('#instalarApp');
