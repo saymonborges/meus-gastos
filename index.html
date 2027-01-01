@@ -245,10 +245,25 @@ button.pagar.feito{background:#2f6b4f;color:#fff}
 .pn-r.cab{font-weight:800;color:var(--muted);font-size:13px}
 .pn-r.tot{font-weight:800;border-bottom:3px double #8b978f}
 .pn-r.venc span:first-child{color:#b3332d;font-weight:800}
-.pn-r.on{background:#edf3fa}
+.pn-r{border-left:1px solid #d5ded8;border-right:1px solid #d5ded8;padding:11px 8px;align-items:center}
+.pn-r.cab{background:#2f6b4f;color:#fff;border-color:#2f6b4f;border-radius:10px 10px 0 0}
+.pn-r.par{background:#e4f0e8}
+.pn-r.on{background:#dbe7f6}
 .pn-d{background:#f6f9fc;padding:8px 10px;border-bottom:2px solid #2b6cb0}
 .pn-bx{display:block;margin:6px 0 0 auto;min-height:40px;min-width:88px;border:1px solid #2f6b4f;border-radius:10px;background:#fff;color:#2f6b4f;font-size:13px;font-weight:750}
 .pn-bx.feito{background:#2f6b4f;color:#fff}
+/* lista de demandas compacta, agrupada por mês */
+.pn-resumo{padding:10px 4px;font-size:13px;color:var(--muted);border-bottom:1px solid var(--line)}
+.pn-filtros{display:flex;gap:6px;margin:10px 0;align-items:center}
+.pn-filtros .tabs{flex:1;margin:0}
+.pn-filtros .tabs button{min-height:40px;padding:6px 3px;font-size:13px}
+.pn-mais{flex:0 0 44px;min-height:40px;border:0;border-radius:11px;background:var(--green);color:#fff;font-size:24px;font-weight:700}
+.pn-mes{display:flex;justify-content:space-between;gap:10px;padding:9px 8px;background:#cfe3d6;color:#174d33;font-size:13px;font-weight:800;text-transform:uppercase;border:1px solid #bcd3c4}
+.pn-r.it{grid-template-columns:44px minmax(0,1fr) auto 40px;gap:8px;padding:8px}
+.pn-r.it span:nth-child(3){text-align:right;white-space:nowrap}
+.pn-ok{width:40px;height:40px;border:1px solid #2f6b4f;border-radius:10px;background:#fff;color:#2f6b4f;font-size:18px;font-weight:800}
+.pn-ok.feito{background:#2f6b4f;color:#fff}
+.pn-r.venc span{color:#b3332d}
 </style>
 </head>
 <body>
@@ -464,9 +479,9 @@ const API = 'https://super-rain-c36a.saymmon.workers.dev';
 
 const MESES = ['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
 const CARTOES = [
-  {nome:'C6',busca:/c6/i,tema:'tema-c6',dia:'01'},
-  {nome:'Mercado Pago',busca:/mercado\s*pago/i,tema:'tema-mp',dia:'05'},
-  {nome:'Bradesco',busca:/bradesco/i,tema:'tema-br',dia:'05'}
+  {nome:'C6',busca:/c6/i,tema:'tema-c6',fecha:23,dia:'04'},
+  {nome:'Mercado Pago',busca:/mercado\s*pago/i,tema:'tema-mp',fecha:2,dia:'07'},
+  {nome:'Bradesco',busca:/bradesco/i,tema:'tema-br',fecha:21,dia:'05'}
 ];
 
 let fechamentosCartoes = {};
@@ -479,7 +494,7 @@ function fecharInfo(nomeCartao) {
   );
   const rem = chave ? fechamentosCartoes[chave] : null;
   return {
-    fecha: Number(rem?.fecha || 0) || null,
+    fecha: Number(rem?.fecha || base?.fecha || 0) || null,
     vence: Number(rem?.vence || base?.dia || 0) || null
   };
 }
@@ -488,6 +503,13 @@ function dataVencimentoCartao(nomeCartao, mes0 = Number($('#mes').value), ano = 
   const { vence } = fecharInfo(nomeCartao);
   if (!vence) return null;
   return new Date(ano, mes0, vence, 12, 0, 0);
+}
+
+// data de fechamento da fatura que vence no mês mostrado
+function dataFechamentoCartao(nome, mes0, ano) {
+  const { fecha, vence } = fecharInfo(nome);
+  if (!fecha || !vence) return null;
+  return new Date(ano, vence < fecha ? mes0 - 1 : mes0, fecha, 12, 0, 0);
 }
 
 function formatarDataBR(d) {
@@ -1364,6 +1386,11 @@ function diasAte(texto){
   return Math.round((Date.UTC(+m[3],m[2]-1,+m[1])-Date.UTC(h.getFullYear(),h.getMonth(),h.getDate()))/864e5);
 }
 
+function textoFecha(x){
+  if(!x.fecha) return '';
+  return (diasAte(x.fecha)<0?'fechou em ':'fecha em ')+x.fecha.slice(0,5)+' · ';
+}
+
 function prazo(d){
   if(d===null) return '';
   if(d===0) return 'vence hoje';
@@ -1466,12 +1493,15 @@ function resumoNovo(r){
     ...todosFixos.filter(c => !c.pago).map(c => ({ nome: c.nome, data: c.venc, valor: Number(c.valor) })),
     ...cartoes.filter(c => !c.pago && c.nomes.length).map(c => ({
       nome: 'Fatura ' + c.nome,
+      fecha: formatarDataBR(dataFechamentoCartao(c.nome, mes0, ano)),
       data: formatarDataBR(dataVencimentoCartao(c.nome, mes0, ano)) || vencimento(c, mes0, ano),
       valor: c.total
     }))
   ]
     .map(x => ({ ...x, d: diasAte(x.data) }))
-    .filter(x => x.d !== null && x.d <= DIAS_ALERTA_VENC)
+    // entra quem vence ou fecha dentro do prazo
+    .filter(x => x.d !== null && (x.d <= DIAS_ALERTA_VENC ||
+      (x.fecha && diasAte(x.fecha) >= 0 && diasAte(x.fecha) <= DIAS_ALERTA_VENC)))
     .sort((a, b) => a.d - b.d || b.valor - a.valor);
 
   if (abertosVenc.length) {
@@ -1481,8 +1511,10 @@ function resumoNovo(r){
     al.style.width = '100%';
     al.style.textAlign = 'left';
     al.append(
-      criar('span', '', prazo(minD) + ' (' + abertosVenc.length + ') ▾'),
-      criar('b', '', real(abertosVenc.reduce((t, x) => t + x.valor, 0)))
+      criar('span', '', abertosVenc[0].nome + ' · ' + textoFecha(abertosVenc[0]) +
+        'vence em ' + abertosVenc[0].data.slice(0, 5) +
+        (abertosVenc.length > 1 ? ' · mais ' + (abertosVenc.length - 1) : '') + ' ▾'),
+      criar('b', '', real(abertosVenc[0].valor))
     );
 
     const detVenc = criar('div', 'conta-detalhes');
@@ -1495,7 +1527,7 @@ function resumoNovo(r){
     abertosVenc.forEach(x => {
       const li = document.createElement('li');
       li.style.margin = '6px 0';
-      li.textContent = `${x.nome} — vence ${x.data} (${prazo(x.d)}) · ${real(x.valor)}`;
+      li.textContent = `${x.nome} — ${textoFecha(x)}vence em ${x.data} (${prazo(x.d)}) · ${real(x.valor)}`;
       ul.appendChild(li);
     });
     detVenc.appendChild(ul);
@@ -2093,35 +2125,42 @@ function renderPlanejamento(){
 
   const add = (p,tag,c,tx) => p.appendChild(criar(tag,c,tx));
   const lin = (p,a,b,c='') => { const d=add(p,'div','pn-l '+c); d.append(criar('span','',a), criar('b','',b)); };
-  const box = add(corpo,'div','pn-nec');
-  box.append(criar('span','','Saldo a realizar'), criar('b','',real(rest)));
-  lin(corpo,'Total previsto',real(prev));
-  lin(corpo,'(−) Abatido',real(abat));
-  lin(corpo,'Saldo a realizar',real(rest),'t');
+  add(corpo,'div','pn-resumo','Previsto '+real(prev)+' · Abatido '+real(abat));
 
-  add(corpo,'div','pn-h','Lançamentos');
-  const tabs = add(corpo,'div','tabs');
+  const barraF = add(corpo,'div','pn-filtros');
+  const tabs = add(barraF,'div','tabs');
   [['abertos','Abertos'],['concluidos','Concluídos'],['tudo','Tudo']].forEach(([k,n])=>{
     const b = add(tabs,'button',plnFiltro===k?'active':'',n); b.type = 'button';
     b.onclick = () => { plnFiltro = k; renderPlanejamento(); };
   });
-
-  const btnNovo = criar('button','primarybtn','+ Novo item de planejamento');
-  btnNovo.type = 'button'; btnNovo.style.margin = '0 0 12px';
+  const btnNovo = add(barraF,'button','pn-mais','+');
+  btnNovo.type = 'button';
+  btnNovo.setAttribute('aria-label','Novo item de planejamento');
   btnNovo.onclick = () => abrirModalPln(null);
-  corpo.appendChild(btnNovo);
 
   const lista = itens.filter(x=>plnFiltro==='tudo' || (plnFiltro==='abertos')===abertoPln(x));
   const linha3 = (a,b,c,cls,tag='div') => { const d=add(corpo,tag,'pn-r '+cls); d.append(criar('span','',a), criar('span','',b), criar('span','',c)); return d; };
-  linha3('Data','Descrição','Saldo','cab');
+  linha3('Data','Demanda','Saldo','it cab').appendChild(criar('span'));
+  if(!lista.length) add(corpo,'div','empty','Nenhuma demanda neste filtro.');
 
+  let grupo = null, zebra = 0;
   lista.forEach(x=>{
+    const mesItem = x.data.slice(0,7);
+    if(mesItem !== grupo){
+      grupo = mesItem; zebra = 0;
+      const [a,m] = mesItem.split('-').map(Number);
+      const h = add(corpo,'div','pn-mes');
+      h.append(criar('span','', m ? MESES[m-1]+' / '+a : 'Sem data'),
+        criar('span','',real(soma(lista.filter(y=>y.data.slice(0,7)===mesItem),'rest'))));
+    }
     const venc = abertoPln(x) && x.data && x.data < hoje;
-    const r = linha3(dmyPln(x.mes_alvo), x.descricao, real(x.rest), (venc?'venc ':'')+(plnSel===x.id?'on':''));
-    const bx = criar('button','pn-bx'+(abertoPln(x)?'':' feito'), !abertoPln(x)?'✓ Baixado':x.tipo==='Compra'?'Comprei':'Paguei');
+    const r = linha3(x.data ? x.data.slice(8,10)+'/'+x.data.slice(5,7) : '—', x.descricao, real(x.rest),
+      'it '+(venc?'venc ':'')+(zebra++%2?'par ':'')+(plnSel===x.id?'on':''));
+    const bx = criar('button','pn-ok'+(abertoPln(x)?'':' feito'),'✓');
     bx.type = 'button'; bx.disabled = !abertoPln(x);
+    bx.setAttribute('aria-label',(!abertoPln(x)?'Baixado: ':x.tipo==='Compra'?'Comprei: ':'Paguei: ')+x.descricao);
     bx.onclick = e => { e.stopPropagation(); abrirModalAbater(x); };
-    r.lastChild.appendChild(bx);
+    r.appendChild(bx);
     r.style.cursor = 'pointer';
     r.onclick = () => { plnSel = plnSel===x.id ? null : x.id; renderPlanejamento(); };
     if(plnSel !== x.id) return;
