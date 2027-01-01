@@ -2259,32 +2259,55 @@ function abrirModalAbater(item){
 $('#formAbaterPln').onsubmit = async e => {
   e.preventDefault();
   const f = e.target, d = valoresParaEnvio(f, Object.fromEntries(new FormData(f)));
-  const valor = Number(d.valor||0); if(!(valor>0)) return;
+  const valor = Number(d.valor || 0);
+  if (!(valor > 0)) return erro(new Error('Informe um valor válido para abater.'));
+
   const rest = Number(f.dataset.rest || 0);
   const efetivar = f.querySelector('[name=efetivar]').checked;
   const destino = d.destino || 'saida';
   const mesSel = mesSelChave();
 
-  await chamarAPI('abaterPlanejamento', d.id, valor);
-  if (valor >= rest - 0.009) {
-    salvarDataConclusaoPln(d.id, hoje);
-  }
-  $('#dlgAbaterPln').close();
+  const btn = f.querySelector('button[type=submit]');
+  if (btn) btn.disabled = true;
 
-  if(efetivar){
-    if(destino==='saida'){
-      await chamarAPI('salvarReceita',{data:mesSel+'-01',descricao:f.dataset.desc,categoria:'Saída - Débito',valor:String(-Math.abs(valor))});
-      await chamarAPI('marcarEfetivadoPlanejamento',d.id,mesSel+':saida');
-      memoria.clear(); await carregar();
-    }else{
-      abrir('form'); tipoForm('compra');
-      $('#formCompra [name=descricao]').value = f.dataset.desc;
-      $('#formCompra [name=valor]').value = centavos.format(valor);
-      await chamarAPI('marcarEfetivadoPlanejamento',d.id,mesSel+':compra');
-      aviso('Confira o cartão e toque em Salvar Compra.',false,5000);
+  try {
+    await chamarAPI('abaterPlanejamento', d.id, valor);
+    if (valor >= rest - 0.009) {
+      salvarDataConclusaoPln(d.id, hoje);
     }
+    f.closest('dialog').close();
+
+    if (efetivar) {
+      if (destino === 'saida') {
+        const opts = [...$('#formReceita [name=categoria]').options];
+        const catSaida = (opts.find(o => /d[ée]bito.*pix/i.test(o.value))
+          || opts.find(o => /d[ée]bito|sa[ií]da/i.test(o.value))
+          || { value: 'Débitos - Pix' }).value;
+
+        await chamarAPI('salvarReceita', {
+          data: mesSel + '-01',
+          descricao: f.dataset.desc,
+          categoria: catSaida,
+          valor: String((-Math.abs(valor)).toFixed(2))
+        });
+        await chamarAPI('marcarEfetivadoPlanejamento', d.id, mesSel + ':saida');
+        memoria.clear();
+        await carregar();
+      } else {
+        abrir('form');
+        tipoForm('compra');
+        $('#formCompra [name=descricao]').value = f.dataset.desc;
+        $('#formCompra [name=valor]').value = centavos.format(valor);
+        await chamarAPI('marcarEfetivadoPlanejamento', d.id, mesSel + ':compra');
+        aviso('Confira o cartão e toque em Salvar Compra.', false, 5000);
+      }
+    }
+    await carregarPlanejamento(true);
+  } catch (err) {
+    erro(err);
+  } finally {
+    if (btn) btn.disabled = false;
   }
-  await carregarPlanejamento(true);
 };
   
 /* PWA */
