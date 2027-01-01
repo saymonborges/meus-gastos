@@ -488,32 +488,77 @@ const CARTOES = [
 
 let fechamentosCartoes = {};
 
-function fecharInfo(nomeCartao) {
+// Histórico de vigência por cartão (MM-AAAA).
+// Exemplo:
+// 'C6': [
+//   { desde: '01-2026', fecha: 23, vence: 4 },
+//   { desde: '02-2027', fecha: 28, vence: 10 }
+// ]
+const HISTORICO_FECHAMENTOS = {
+  // 'C6': [
+  //   { desde: '01-2026', fecha: 23, vence: 4 },
+  //   { desde: '02-2027', fecha: 28, vence: 10 }
+  // ]
+};
+
+function normalizarPeriodoMMAAAA(valor) {
+  const s = String(valor || '').trim();
+  let m = /^(\d{2})[-/](\d{4})$/.exec(s);
+  if (m) return `${m[2]}-${m[1]}`;
+  m = /^(\d{4})[-/](\d{2})$/.exec(s);
+  if (m) return `${m[1]}-${m[2]}`;
+  return '';
+}
+
+function chavePeriodo(mes0, ano) {
+  return `${String(mes0 + 1).padStart(2, '0')}-${ano}`;
+}
+
+function fecharInfo(nomeCartao, mes0 = Number($('#mes').value), ano = Number($('#ano').value)) {
   const nome = String(nomeCartao || '').trim().toLowerCase();
   const base = CARTOES.find(c => c.nome.toLowerCase() === nome);
   const chave = Object.keys(fechamentosCartoes || {}).find(
     k => k.trim().toLowerCase() === nome
   );
   const rem = chave ? fechamentosCartoes[chave] : null;
-  return {
-    fecha: Number(rem?.fecha || base?.fecha || 0) || null,
-    vence: Number(rem?.vence || base?.dia || 0) || null
-  };
+
+  let fecha = Number(rem?.fecha || base?.fecha || 0) || null;
+  let vence = Number(rem?.vence || base?.dia || 0) || null;
+
+  const histKey = Object.keys(HISTORICO_FECHAMENTOS).find(
+    k => k.trim().toLowerCase() === nome
+  );
+  const regras = histKey ? HISTORICO_FECHAMENTOS[histKey] : null;
+
+  if (Array.isArray(regras) && regras.length) {
+    const alvoOrd = normalizarPeriodoMMAAAA(chavePeriodo(mes0, ano));
+    const aplicavel = regras
+      .map(r => ({ ...r, _ord: normalizarPeriodoMMAAAA(r?.desde) }))
+      .filter(r => r._ord && r._ord <= alvoOrd)
+      .sort((a, b) => a._ord.localeCompare(b._ord))
+      .pop();
+
+    if (aplicavel) {
+      fecha = Number(aplicavel.fecha || fecha || 0) || null;
+      vence = Number(aplicavel.vence || vence || 0) || null;
+    }
+  }
+
+  return { fecha, vence };
 }
 
 function dataVencimentoCartao(nomeCartao, mes0 = Number($('#mes').value), ano = Number($('#ano').value)) {
-  const { vence } = fecharInfo(nomeCartao);
+  const { vence } = fecharInfo(nomeCartao, mes0, ano);
   if (!vence) return null;
   return new Date(ano, mes0, vence, 12, 0, 0);
 }
 
 // data de fechamento da fatura que vence no mês mostrado
-function dataFechamentoCartao(nome, mes0, ano) {
-  const { fecha, vence } = fecharInfo(nome);
+function dataFechamentoCartao(nome, mes0 = Number($('#mes').value), ano = Number($('#ano').value)) {
+  const { fecha, vence } = fecharInfo(nome, mes0, ano);
   if (!fecha || !vence) return null;
   return new Date(ano, vence < fecha ? mes0 - 1 : mes0, fecha, 12, 0, 0);
 }
-
 function formatarDataBR(d) {
   if (!d) return '';
   return String(d.getDate()).padStart(2, '0') + '/' +
